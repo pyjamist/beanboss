@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.1",
+  "exported_at": "2026-11-27T09:00:00Z",
+  "teams": [
+    {
+      "id": "team-beanboss-core",
+      "name": "BeanBoss Core",
+      "description": "",
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "owners": [
+    {
+      "id": "owner-maya-chen",
+      "name": "Maya Chen",
+      "team_id": "team-beanboss-core",
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "projects": [],
+  "stories": [],
+  "labels": [
+    {
+      "id": "label-bug",
+      "name": "Bug",
+      "color": "#f76808"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-labeled-one",
+      "title": "Task with a dangling label",
+      "description": "",
+      "owner_id": "owner-maya-chen",
+      "project_id": null,
+      "story_id": null,
+      "status": "todo",
+      "priority": "medium",
+      "due_date": "2026-12-01",
+      "depends_on": [],
+      "label_ids": [
+        "label-ghost"
+      ],
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z",
+      "status_changed_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "activities": []
+}

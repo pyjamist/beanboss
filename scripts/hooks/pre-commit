@@ -1,0 +1,13 @@
+#!/bin/sh
+# Pre-commit hook: brand-term gate.
+#
+# Blocks any commit that would reintroduce a forbidden third-party product
+# name into a tracked file (scanned as bytes, so binary assets are covered).
+# Rationale for the gate and for its encoded term lists: the header of
+# scripts/check-brand-terms.py.
+#
+# Enable once per clone:
+#     git config core.hooksPath scripts/hooks
+set -e
+echo "brand-term gate: scanning tracked files ..."
+python3 scripts/check-brand-terms.py

@@ -1,0 +1,257 @@
+@import "tailwindcss";
+
+/*
+ * BeanBoss design tokens - this file is the source of truth for the palette,
+ * spacing and type scale. It supersedes the earlier visual-direction work; the
+ * separate spec document that used to sit alongside it is no longer in the
+ * repository, so the provenance notes that cited it are historical.
+ *
+ * Dark is the default: `:root` holds the dark values. `data-theme="light"` -
+ * set pre-paint by the layout's preload script and kept in sync by the theme
+ * effect - swaps to the light values with no flash. Components style by role
+ * (`bg-bg`, `bg-surface`, `border-hairline`, `text-tx1`, `bg-accent`,
+ * `text-status-done`, …), never by raw hex.
+ */
+:root {
+  color-scheme: dark;
+
+  /* ── Brand palette (guide §2.1) - logo-derived ── */
+  --bb-indigo-950: #08091f;
+  --bb-indigo-900: #0d1030;
+  --bb-indigo-800: #121638;
+  --bb-indigo-700: #1b2250;
+  --bb-periwinkle: #a4b2ff;
+  --bb-yellow: #ffd94f;
+  --bb-orange: #ff9b32;
+  --bb-coral: #f45b72;
+  /* Primary brand moment only (§2.1): the main New task action / brand mark.
+     Not for every button, badge, selected row, chart, or panel. */
+  --bb-brand-gradient: linear-gradient(110deg, #ffd94f 0%, #ff9b32 58%, #f45b72 100%);
+  /* Deep indigo ink for text on the brand gradient (§6; identical both themes). */
+  --bb-brand-ink: #21132b;
+
+  /* ── Dark theme (guide §2.2) ── */
+  --bb-bg: #08091f;
+  --bb-sidebar: #0d1030;
+  --bb-surface: #121638;
+  --bb-surface-raised: #1b2250;
+  /* Functional extension (guide has no "sunken"): below-surface canvas for the
+     Dependencies graph + Kanban swimlanes so raised nodes/cards keep contrast.
+     Derived from the brand palette (indigo-900). */
+  --bb-surface-sunken: #0d1030;
+  /* Functional extension (E33.2): the Dependencies canvas step - clearly
+     distinct from the app bg (#08091f) while staying below the raised node
+     fill (#1b2250), with its own dot-grid ink. */
+  --bb-canvas: #101539;
+  --bb-canvas-dot: rgba(155, 170, 255, 0.16);
+  /* Functional extension (E33.3): the board card step - a clear rise above the
+     sunken swimlane (#0d1030) and below the hover step (#1b2250), so dark-theme
+     cards stop blending into their columns. */
+  --bb-board-card: #171e4a;
+  --bb-border: rgba(155, 170, 255, 0.16);
+  --bb-border-strong: rgba(155, 170, 255, 0.29);
+  --bb-text-primary: #f4f3ff;
+  --bb-text-secondary: #b5b9d8;
+  --bb-text-tertiary: #9299c5;
+  --bb-text-subtle: #747ca9;
+  --bb-accent: #ff9b32;
+  --bb-accent-soft: rgba(255, 155, 50, 0.14);
+  /* Text on solid-accent (orange) controls - theme-aware for AA contrast. */
+  --bb-accent-ink: #21132b;
+  --bb-info: #a4b2ff;
+  --bb-warning: #ffc94a;
+  --bb-success: #f4bd48;
+  --bb-danger: #ff6b83;
+  /* Text on solid-danger (coral) controls - theme-aware for AA contrast. */
+  --bb-danger-ink: #21132b;
+
+  --bb-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --bb-shadow-board: 0 1px 2px rgba(0, 0, 0, 0.32), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
+
+  /* Motion (guide §7: 120–180ms): fast = hover/press, slow = popovers,
+     dialog = overlays. */
+  --dur-fast: 120ms;
+  --dur-slow: 150ms;
+  --dur-dialog: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  /* Light theme (guide §2.3). Light-mode correction: the root foreground is
+     --bb-text-primary; no dark-theme foreground may leak into light mode. */
+  --bb-bg: #f5f4fc;
+  --bb-sidebar: #eeedfa;
+  --bb-surface: #ffffff;
+  --bb-surface-raised: #e9e8f7;
+  --bb-surface-sunken: #f5f4fc;
+  /* E33.2/E33.3 light values: the canvas sits between the app bg (#f5f4fc)
+     and the node fill (#e9e8f7) - a visible sunken step; the board card
+     keeps the white-on-lane look. */
+  --bb-canvas: #f0effa;
+  --bb-canvas-dot: rgba(83, 95, 196, 0.14);
+  --bb-board-card: #ffffff;
+  --bb-border: #d9d8ec;
+  --bb-border-strong: #bdbddd;
+  --bb-text-primary: #191936;
+  --bb-text-secondary: #555778;
+  /* §2.3 lists #65678d, but that value measures 4.47:1 on --bb-surface-raised
+     - below the 4.5:1 AA floor this guide's own §8 requires for text tokens on
+     every surface. Darkened minimally (same hue) to 4.75:1 worst-case. */
+  --bb-text-tertiary: #616389;
+  --bb-text-subtle: #7779a0;
+  --bb-accent: #b6531d;
+  --bb-accent-soft: rgba(255, 145, 45, 0.14);
+  --bb-accent-ink: #ffffff;
+  --bb-info: #535fc4;
+  --bb-warning: #9b5b16;
+  --bb-success: #916000;
+  --bb-danger: #c02b52;
+  --bb-danger-ink: #ffffff;
+  --bb-shadow-pop: 0 4px 16px rgba(16, 17, 20, 0.1);
+  --bb-shadow-board: 0 1px 2px rgba(16, 17, 20, 0.06), 0 8px 24px -12px rgba(16, 17, 20, 0.1);
+}
+
+@theme inline {
+  --font-sans: var(--font-dm-sans);
+  --font-display: var(--font-anybody);
+  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bb-bg);
+  --color-sidebar: var(--bb-sidebar);
+  --color-surface: var(--bb-surface);
+  --color-surface-hover: var(--bb-surface-raised);
+  --color-surface-sunken: var(--bb-surface-sunken);
+  --color-canvas: var(--bb-canvas);
+  --color-canvas-dot: var(--bb-canvas-dot);
+  --color-board-card: var(--bb-board-card);
+  --color-overlay: var(--bb-surface);
+  --color-hairline: var(--bb-border);
+  --color-hairline-strong: var(--bb-border-strong);
+  --color-tx1: var(--bb-text-primary);
+  --color-tx2: var(--bb-text-secondary);
+  --color-tx3: var(--bb-text-tertiary);
+  --color-tx4: var(--bb-text-subtle);
+  --color-accent: var(--bb-accent);
+  --color-accent-soft: var(--bb-accent-soft);
+  --color-accent-ink: var(--bb-accent-ink);
+  --color-brand-ink: var(--bb-brand-ink);
+  --color-danger-ink: var(--bb-danger-ink);
+  /* Status → guide §2.2 semantic set: todo = neutral (tertiary) ·
+     in-progress = info · paused = warning · done = success. Every status is
+     paired with text and/or an icon (guide §2.4) - never color alone. */
+  --color-status-todo: var(--bb-text-tertiary);
+  --color-status-in-progress: var(--bb-info);
+  --color-status-paused: var(--bb-warning);
+  --color-status-done: var(--bb-success);
+  /* E33.6: role alias for the --bb-success token (the done status color) -
+     the dashboard metric tones use it as `text-success` / `bg-success/15`. */
+  --color-success: var(--bb-success);
+  --color-danger: var(--bb-danger);
+  --color-warning: var(--bb-warning);
+  --color-info: var(--bb-info);
+  --shadow-pop: var(--bb-shadow-pop);
+  --shadow-board: var(--bb-shadow-board);
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  min-height: 100%;
+  background-color: var(--bb-bg);
+  /* Root foreground = the theme's primary text token (guide §2.3 / §8). Every
+     text-bearing component inherits this or explicitly consumes a semantic
+     text token; the dark foreground must never leak into light mode. */
+  color: var(--bb-text-primary);
+  /* 12px base: the app's established dense scale (PV 5.1, harmonized E21.3),
+     retained for information density (guide §1.2). Explicit text-[10px]…[13px]
+     classes set the body range, 15/22px the view/detail titles. 10px floor. */
+  font-size: 12px;
+  line-height: 1.45;
+  /* DM Sans is the UI/body face (guide §3.1); Inter is the documented fallback. */
+  font-family: var(--font-dm-sans), "Inter", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Tabular figures for keys, dates, and counts (PV 5.1). Tailwind ships the
+ * `tabular-nums` utility; this class is the named hook the components use so
+ * the intent is readable at the call site.
+ */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Primary brand moment only (guide §2.1 / §6): the logo gradient with the deep
+ * indigo ink, identical in both themes. Reserved for the main task-creation
+ * action - not for every button, badge, selected row, chart, or panel.
+ */
+.brand-gradient {
+  background-image: var(--bb-brand-gradient);
+  color: var(--bb-brand-ink);
+}
+
+/*
+ * Menu/popover entrance (PV §5.6): 150ms scale+fade from the top anchor.
+ * The global reduced-motion rule above disables this for opted-out users.
+ */
+@keyframes bb-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-menu {
+  animation: bb-menu-in var(--dur-slow) var(--ease-out);
+  transform-origin: top;
+}
+
+/*
+ * Dependencies canvas grid (E33.2): a quiet 16px dot pattern on the canvas
+ * token so the graph work surface reads as a distinct, gridded plane in both
+ * themes. The canvas element carries bg-canvas + this class.
+ */
+.canvas-dot-grid {
+  background-image: radial-gradient(var(--bb-canvas-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Toast entrance (E6.1): a quiet rise + fade from the bottom edge. */
+@keyframes bb-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-toast {
+  animation: bb-toast-in var(--dur-slow) var(--ease-out);
+}
+
+/*
+ * Reduced motion (PV §5.6): the motion tokens exist for the components that
+ * E1+ add; this rule guarantees that no animation or transition in the app
+ * (including Tailwind's own utilities) survives the user's preference.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+

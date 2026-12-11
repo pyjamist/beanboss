@@ -1,0 +1,36 @@
+{
+  "name": "beanboss",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3030",
+    "build": "next build",
+    "start": "next start -p 3030",
+    "lint": "eslint",
+    "dev:api": "uv run python -m backend.serve --reload",
+    "start:api": "uv run python -m backend.serve",
+    "test:api": "uv run pytest backend/tests -q",
+    "test:unit": "vitest run --coverage",
+    "check:brand": "python3 scripts/check-brand-terms.py",
+    "check:brand:history": "python3 scripts/check-brand-terms.py --history",
+    "check:security": "python3 scripts/check-security.py",
+    "build:schema": "tsc src/lib/schema.ts src/lib/types.ts --outDir e2e/schema-out --module commonjs --target es2022 --esModuleInterop --skipLibCheck"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.1",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.1"
+  }
+}

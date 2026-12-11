@@ -1,0 +1,92 @@
+# BeanBoss API - service configuration (single source of truth).
+#
+# Read by backend/config.py; the service itself, the launch entry point
+# (backend/serve.py), the Makefile, and the e2e harnesses all take their
+# values from here. Environment overrides are honored:
+#
+#   BEANBOSS_DB             ->  database.path       (scratch DBs, one-off runs)
+#   BEANBOSS_PORT           ->  server.port         (an isolated instance beside a running one)
+#   BEANBOSS_COOKIE_SECURE  ->  auth.cookie_secure  (the HTTPS deployment posture)
+#   BEANBOSS_LOG_OTP_CODES  ->  auth.log_otp_codes  (never put a reset code in the log)
+#
+# Boolean overrides are PARSED, not assigned: bool("false") is True, so an
+# untyped override would switch a security flag ON by setting it to "false".
+# Only 1/true/yes/on (any case) mean yes; anything else means no, so a typo
+# disables rather than silently enables.
+#
+# There is no host override: the loopback bind below cannot be widened by an
+# environment variable, so the control the security review added cannot be
+# turned off from a shell.
+
+server:
+  # Loopback only (security review, 2026-12-11): the API answers requests from
+  # this machine alone, so no other device on the LAN can reach it. Note that
+  # a loopback bind does NOT stop a webpage in *your* browser from fetching
+  # 127.0.0.1:8100 - which is why the CORS allowlist below and the Origin
+  # guard in api.py are still load-bearing rather than decorative.
+  host: 127.0.0.1
+  port: 8100
+  cors:
+    # Explicit origin allowlist (was ".*" together with allow_credentials,
+    # which echoed any origin - including a page's - while carrying the
+    # session cookie). The browser app is served from :3030 in both dev and
+    # production; add an origin here only if you serve it from elsewhere.
+    allow_origins:
+      - http://localhost:3030
+      - http://127.0.0.1:3030
+    # Flipped for the User Login cutover (docs/auth/DESIGN.md §8): the
+    # client sends credentials: 'include' on every fetch (FRONTEND.md §1),
+    # which requires the credentials echo. Safe under the documented
+    # posture: the session cookie is HttpOnly + SameSite=Lax (it never
+    # rides cross-site requests), and the API is JSON-only (DESIGN.md §9).
+    allow_credentials: true
+
+auth:
+  # User Login epic (docs/auth/DESIGN.md §4, §8-§9): cookie sessions, the
+  # OTP password-reset flow, and login throttling. The session cookie is
+  # HttpOnly + SameSite=Lax + Path=/ (Secure only when auth.cookie_secure is
+  # set below - it must stay false over plain http; no Domain). Session ids are
+  # 256-bit random; only their SHA-256 is stored. OTP codes are 6 digits,
+  # hashed at rest, single-use.
+  session_ttl_hours: 168      # 7 days, sliding (refreshed at most hourly per session)
+  otp_ttl_minutes: 10         # reset codes expire fast
+  otp_max_attempts: 5         # wrong-code attempts before the code dies
+  login_max_failures: 5       # per (login, IP) ...
+  login_window_minutes: 15    # ... per window; then 429. The counters live in
+                              # SQLite (migration 0015), not in process memory,
+                              # so restarting the service cannot clear a throttle.
+  password_min_length: 8      # reset policy floor
+  cookie_name: beanboss_session
+  # Secure flag on the session cookie. MUST stay false while the app is served
+  # over plain http (a Secure cookie is never sent over http, so setting it
+  # here would break sign-in outright). Set true when - and only when - the
+  # app is served over HTTPS, so the session cannot ride a downgraded request.
+  # BEANBOSS_COOKIE_SECURE=1 takes that posture per deployment without forking
+  # this file (security review P1).
+  cookie_secure: false
+  # Log the OTP reset code at INFO (docs/auth/DESIGN.md D2). True by default so
+  # the forgot-password flow stays testable locally, but it means a reset code
+  # lands in the service log - which an auditor reads as a leak. Set false for
+  # any deployment that is not a trusted local one; the browser then has no way
+  # to read its code except out-of-band, which is the point.
+  # BEANBOSS_LOG_OTP_CODES=0 takes that posture per deployment. Note the e2e
+  # harnesses that complete forgot-password end to end read the code from this
+  # log, so turning it off stops those.
+  log_otp_codes: true
+
+database:
+  # Relative paths resolve against the repository root; the file is
+  # gitignored.
+  path: data/beanboss.db
+
+activity:
+  # The service keeps the most recent N activity events (the standing feed
+  # cap, mirrored by the app's own 50-event window).
+  max_events: 50
+
+backup:
+  # VACUUM INTO snapshots of the database file, taken on demand (API/UI)
+  # and on a schedule by a background task; the N most recent are kept.
+  dir: data/backups
+  interval_minutes: 60
+  retention: 10

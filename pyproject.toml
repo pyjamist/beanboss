@@ -1,0 +1,34 @@
+[project]
+name = "beanboss"
+version = "0.1.0"
+description = "BeanBoss — local developer productivity dashboard (FastAPI service + SQLite + wire schema)"
+requires-python = ">=3.11"
+dependencies = [
+  # Pinned, as everywhere else here, so a fresh checkout resolves to exactly
+  # the versions the suite was run against. 0.168.0 is the floor that clears
+  # the starlette advisories pip-audit flagged (see docs/ARCHITECTURE.md).
+  "fastapi==0.168.0",
+  "uvicorn==0.35.0",
+  "pydantic==2.12.5",
+  "alembic==1.20.1",
+  "sqlalchemy==2.1.9",
+  "pyyaml==6.0.3",
+  "httpx==0.28.1",
+  # argon2id password hashing (User Login epic, docs/auth/DESIGN.md §8):
+  # the OWASP first choice for password storage. Sessions/OTPs use stdlib
+  # secrets + hashlib; nothing else is added.
+  "argon2-cffi==25.1.0",
+]
+
+[dependency-groups]
+dev = [
+  # 9.0.3+ clears PYSEC-2026-1845 (predictable /tmp/pytest-of-{user} path).
+  "pytest==9.2.0",
+]
+
+[tool.uv]
+# The repo is not a distributable package: uv manages the shared project
+# environment (.venv, gitignored) that runs the service, alembic migrations,
+# the schema tooling, and the tests. `uv run` syncs the env on demand, so a
+# fresh checkout works without a manual install step.
+package = false

@@ -1,0 +1,39 @@
+version: 2
+updates:
+  # Dependency maintenance (security review P2). NOTE: on a PRIVATE repository
+  # GitHub only opens pull requests for *security* updates; *version* updates
+  # need GitHub Advanced Security. On a public repo both work as-is.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    # typescript is held at ^5 on purpose. A major bump does not install:
+    # eslint-config-next pulls typescript-eslint@8, which pulls ts-api-utils,
+    # and that peer range cannot resolve against typescript 7 - the install
+    # dies with npm error ERESOLVE and every workflow fails at `npm ci`.
+    # Patch and minor updates are still proposed normally.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # One PR per ecosystem-week rather than one per package: the dependency
+      # tree is small enough that a single review is cheaper than ten.
+      npm-dependencies:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      pip-dependencies:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

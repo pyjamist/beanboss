@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.1",
+  "exported_at": "2026-11-27T09:00:00Z",
+  "teams": [
+    {
+      "id": "team-fixture",
+      "name": "T",
+      "description": "",
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "owners": [
+    {
+      "id": "owner-fixture",
+      "name": "F",
+      "team_id": "team-fixture",
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "projects": [],
+  "stories": [],
+  "labels": [],
+  "tasks": [
+    {
+      "id": "task-fixture-one",
+      "title": "Fixture",
+      "description": "",
+      "owner_id": "owner-fixture",
+      "project_id": null,
+      "story_id": null,
+      "parent_id": null,
+      "status": "todo",
+      "priority": "medium",
+      "due_date": "2026-12-01",
+      "depends_on": [],
+      "label_ids": [],
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z",
+      "status_changed_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "task_comments": [
+    {
+      "id": "comment-fixture",
+      "task_id": "task-nope",
+      "author_id": "owner-fixture",
+      "body": "c",
+      "created_at": "2026-11-27T10:00:00Z",
+      "updated_at": "2026-11-27T10:00:00Z"
+    }
+  ],
+  "comment_reactions": [],
+  "activities": []
+}

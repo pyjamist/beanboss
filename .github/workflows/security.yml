@@ -1,0 +1,83 @@
+name: Security audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+# Minutes are billed on a private repo: cancel a superseded run, and never let
+# a hung job run unbounded.
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: the job only reads the repository, plus the one extra scope
+# the secret scan needs to upload its SARIF to code scanning. Nothing here can
+# write code, open issues, or change repository settings.
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Pinned to a verified full commit SHA (Dependabot still tracks the
+      # version in the comment and can bump both). Tags are mutable; SHAs are
+      # not, so a moving ref cannot silently change what this job executes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: the secret scan below looks at every revision.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Matches the version this repo is developed on; Next 16 needs >=20.9.
+          node-version: "24"
+          cache: npm
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          # requires-python is >=3.11; pin what the suite was run against.
+          python-version: "3.13"
+
+      - name: Install python environment
+        # The gates at the bottom of this job exec migration modules, which do
+        # `from alembic import op`. Without this step the runner falls back to
+        # system Python and the DDL check dies with
+        # ModuleNotFoundError: No module named 'alembic'.
+        run: uv sync --frozen
+
+      - name: Install pip-audit
+        run: uv tool install pip-audit
+
+      # The shipped tree only. Dev-only advisories are real but not what an
+      # attacker can reach; `npm audit` without the flag fails the build on
+      # transitive tooling bumps that have no runtime effect.
+      - name: Node advisories (shipped tree)
+        run: npm ci && npm audit --omit=dev --audit-level=moderate
+
+      - name: Python advisories (resolved lock)
+        run: |
+          uv export --no-emit-project --format requirements-txt > /tmp/reqs.txt
+          pip-audit -r /tmp/reqs.txt --no-deps
+
+      - name: Secrets in history
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Brand/term gate
+        run: uv run python scripts/check-brand-terms.py
+
+      - name: Wire contract
+        run: uv run python -m schema.tests
+
+      - name: DDL invariants
+        # uv run, NOT python3 - see the Install python environment step above.
+        run: uv run python tests/test_sqlite_schema.py

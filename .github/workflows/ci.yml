@@ -1,0 +1,103 @@
+name: CI
+
+# The build/test gates that security.yml does not cover: types, lint, both test
+# suites, the wire contract, DDL invariants, diagram parsing, the production
+# build, and the brand/term gates.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Actions minutes are billed on a private repo, so a superseded run is cancelled
+# instead of being allowed to finish alongside its replacement.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Pinned to verified full commit SHAs; Dependabot tracks the version in
+      # each comment and can bump both. Tags are mutable, SHAs are not.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: the brand gate's --history mode scans every revision.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Matches the version this repo is developed and tested on; Next 16
+          # requires >=20.9.
+          node-version: "24"
+          cache: npm
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          # requires-python is >=3.11; pin the version the suite was run against.
+          python-version: "3.13"
+
+      - name: Install node dependencies
+        # npm ci, not npm install: installs exactly package-lock.json.
+        run: npm ci
+
+      - name: Install python environment
+        # --frozen installs exactly uv.lock (uv lock --check passes), so CI
+        # cannot silently drift from the resolved dependency set. This is what
+        # puts alembic and pytest on the path for the steps below.
+        run: uv sync --frozen
+
+      # Fast checks first, so a type error or lint failure is not held behind
+      # the build and the integration suite.
+      - name: Generate Next.js route types
+        # src/app/layout.tsx uses the typed-routes helper LayoutProps<"/">,
+        # which is declared in the generated .next/types/**/*.ts that
+        # tsconfig.json includes. A fresh checkout has no .next/, so tsc fails
+        # with TS2304: Cannot find name 'LayoutProps' until these exist.
+        # `next typegen` generates them without running a full build.
+        run: npx next typegen
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Browser unit tests
+        run: npm run test:unit
+
+      - name: Wire contract
+        run: uv run python -m schema.tests
+
+      - name: DDL invariants
+        # uv run, NOT python3: the suite execs migration modules, which do
+        # `from alembic import op`. The runner's system Python has neither
+        # alembic nor pytest, which is why this step used to fail.
+        run: uv run python tests/test_sqlite_schema.py
+
+      - name: API integration tests
+        run: npm run test:api
+
+      - name: Diagram parsing
+        # mermaid and jsdom are deliberately NOT project dependencies (see the
+        # README's Setup notes), so install them for this check only, pinned to
+        # the versions the diagrams were verified against.
+        run: |
+          npm i --no-save mermaid@12.4.1 jsdom@29.1.1
+          node e2e/mermaid-check.mjs
+
+      - name: Production build
+        run: npm run build
+
+      - name: Brand/term gate (tree)
+        run: uv run python scripts/check-brand-terms.py
+
+      - name: Brand/term gate (history)
+        run: uv run python scripts/check-brand-terms.py --history

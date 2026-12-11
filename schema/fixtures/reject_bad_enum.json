@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "exported_at": "2026-11-19T02:00:00Z",
+  "teams": [
+    {
+      "id": "team-t",
+      "name": "T",
+      "description": "",
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z"
+    }
+  ],
+  "owners": [
+    {
+      "id": "owner-o",
+      "name": "O",
+      "team_id": "team-t",
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "project-p",
+      "name": "P",
+      "description": "",
+      "status": "active",
+      "progress": 0,
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z"
+    }
+  ],
+  "stories": [
+    {
+      "id": "story-s",
+      "name": "S",
+      "description": "",
+      "progress": 0,
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-a",
+      "title": "A",
+      "description": "",
+      "owner_id": "owner-o",
+      "project_id": "project-p",
+      "story_id": "story-s",
+      "status": "Done",
+      "priority": "high",
+      "due_date": "2026-12-01",
+      "depends_on": [],
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z"
+    }
+  ],
+  "activities": [
+    {
+      "id": "activity-1",
+      "type": "task_created",
+      "entity_type": "task",
+      "entity_id": "task-a",
+      "entity_label": "A",
+      "message": "Task \u201cA\u201d created",
+      "timestamp": "2026-11-19T02:00:00Z"
+    }
+  ]
+}

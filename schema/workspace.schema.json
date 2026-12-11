@@ -1,0 +1,720 @@
+{
+  "$defs": {
+    "ActivityEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ActivityType"
+        },
+        "entity_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "entity_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entity Id"
+        },
+        "entity_label": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entity Label"
+        },
+        "message": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "message",
+        "timestamp"
+      ],
+      "title": "ActivityEvent",
+      "type": "object"
+    },
+    "ActivityType": {
+      "enum": [
+        "task_created",
+        "task_updated",
+        "task_status_changed",
+        "task_deleted",
+        "task_commented",
+        "project_created",
+        "project_updated",
+        "project_deleted",
+        "story_created",
+        "story_updated",
+        "story_deleted",
+        "team_created",
+        "team_updated",
+        "team_deleted",
+        "member_created",
+        "member_updated",
+        "member_deleted",
+        "system"
+      ],
+      "title": "ActivityType",
+      "type": "string"
+    },
+    "CommentReaction": {
+      "additionalProperties": false,
+      "description": "One member's reaction to a comment (wire v1.1; the author column was\nrenamed from owner_id in v1.4 \u2014 the \"owner\" concept is fully deprecated).\nAt most one per (comment, author, emoji) \u2014 checked in _check_integrity\nand UNIQUE in the database \u2014 so the UI toggles instead of stacking.",
+      "properties": {
+        "id": {
+          "pattern": "^reaction-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "comment_id": {
+          "title": "Comment Id",
+          "type": "string"
+        },
+        "author_id": {
+          "title": "Author Id",
+          "type": "string"
+        },
+        "emoji": {
+          "enum": [
+            "\ud83d\udc4d",
+            "\ud83d\udc4e",
+            "\u2764\ufe0f",
+            "\ud83c\udf89",
+            "\ud83d\ude04",
+            "\ud83d\ude2e"
+          ],
+          "title": "Emoji",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "comment_id",
+        "author_id",
+        "emoji",
+        "created_at"
+      ],
+      "title": "CommentReaction",
+      "type": "object"
+    },
+    "EntityType": {
+      "enum": [
+        "task",
+        "project",
+        "story",
+        "team",
+        "member"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "Label": {
+      "additionalProperties": false,
+      "description": "Lightweight task tag (wire v1.1). Deliberately timestamp-free: the\nlist is ordered alphabetically (the modern-app picker) and a label is\nnever updated \u2014 create-on-the-fly, delete cascades the task links.",
+      "properties": {
+        "id": {
+          "pattern": "^label-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 24,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "color": {
+          "pattern": "^#[0-9a-f]{6}$",
+          "title": "Color",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "color"
+      ],
+      "title": "Label",
+      "type": "object"
+    },
+    "Member": {
+      "additionalProperties": false,
+      "description": "A person IN the workspace (wire v1.4; the Owner entity is fully\ndeprecated \u2014 docs/auth/TERMINOLOGY.md). Field order is the canonical\nexport order (matches src/lib/schema.ts byte-for-byte).",
+      "properties": {
+        "id": {
+          "pattern": "^member-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "team_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Team Ids",
+          "type": "array"
+        },
+        "capacity_hours_per_day": {
+          "default": 8.0,
+          "exclusiveMinimum": 0,
+          "maximum": 24,
+          "title": "Capacity Hours Per Day",
+          "type": "number"
+        },
+        "role": {
+          "enum": [
+            "manager",
+            "developer"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "account_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Account Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "team_ids",
+        "role",
+        "account_id",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "Member",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^project-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Description",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ProjectStatus"
+        },
+        "progress": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Progress",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "status",
+        "progress",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "ProjectStatus": {
+      "enum": [
+        "active",
+        "planning",
+        "on_hold",
+        "completed"
+      ],
+      "title": "ProjectStatus",
+      "type": "string"
+    },
+    "Story": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^story-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Description",
+          "type": "string"
+        },
+        "progress": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Progress",
+          "type": "integer"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "progress",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "Story",
+      "type": "object"
+    },
+    "Task": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^task-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Description",
+          "type": "string"
+        },
+        "assignee_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assignee Id"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "story_id": {
+          "title": "Story Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "status": {
+          "$ref": "#/$defs/TaskStatus"
+        },
+        "priority": {
+          "$ref": "#/$defs/TaskPriority"
+        },
+        "due_date": {
+          "format": "date",
+          "title": "Due Date",
+          "type": "string"
+        },
+        "depends_on": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        },
+        "label_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Label Ids",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "status_changed_at": {
+          "format": "date-time",
+          "title": "Status Changed At",
+          "type": "string"
+        },
+        "estimated_effort_hours": {
+          "default": 8.0,
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "title": "Estimated Effort Hours",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "assignee_id",
+        "project_id",
+        "story_id",
+        "status",
+        "priority",
+        "due_date",
+        "created_at",
+        "updated_at",
+        "status_changed_at"
+      ],
+      "title": "Task",
+      "type": "object"
+    },
+    "TaskComment": {
+      "additionalProperties": false,
+      "description": "A discussion comment on a task (wire v1.1). ``author_id`` is\nnullable: deleting the member keeps the comment (rendered as\n\"Former member\"); deleting the task cascades its comments.",
+      "properties": {
+        "id": {
+          "pattern": "^comment-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "author_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Author Id"
+        },
+        "body": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "task_id",
+        "body",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "TaskComment",
+      "type": "object"
+    },
+    "TaskPriority": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "TaskPriority",
+      "type": "string"
+    },
+    "TaskStatus": {
+      "enum": [
+        "todo",
+        "in_progress",
+        "paused",
+        "done"
+      ],
+      "title": "TaskStatus",
+      "type": "string"
+    },
+    "Team": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^team-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Description",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "Team",
+      "type": "object"
+    },
+    "Workspace": {
+      "additionalProperties": false,
+      "description": "The workspace root block (wire v1.4): the document is per-workspace\n(a common SaaS export convention). Field order is the canonical export\norder (matches src/lib/schema.ts byte-for-byte).",
+      "properties": {
+        "id": {
+          "pattern": "^workspace-[a-z0-9-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "assignee_member_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assignee Member Id"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "assignee_member_id",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "Workspace",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Root object of a workspace file (the only shape; \u00a74.1). Wire v1.4: the\ndocument is PER-WORKSPACE \u2014 the ``workspace`` block identifies it and the\npeople collection is ``members``. Field order is the canonical export\norder (matches src/lib/schema.ts byte-for-byte).",
+  "properties": {
+    "schema_version": {
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "exported_at": {
+      "format": "date-time",
+      "title": "Exported At",
+      "type": "string"
+    },
+    "workspace": {
+      "$ref": "#/$defs/Workspace"
+    },
+    "teams": {
+      "items": {
+        "$ref": "#/$defs/Team"
+      },
+      "title": "Teams",
+      "type": "array"
+    },
+    "members": {
+      "items": {
+        "$ref": "#/$defs/Member"
+      },
+      "title": "Members",
+      "type": "array"
+    },
+    "projects": {
+      "items": {
+        "$ref": "#/$defs/Project"
+      },
+      "title": "Projects",
+      "type": "array"
+    },
+    "stories": {
+      "items": {
+        "$ref": "#/$defs/Story"
+      },
+      "title": "Stories",
+      "type": "array"
+    },
+    "labels": {
+      "items": {
+        "$ref": "#/$defs/Label"
+      },
+      "title": "Labels",
+      "type": "array"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/Task"
+      },
+      "title": "Tasks",
+      "type": "array"
+    },
+    "task_comments": {
+      "items": {
+        "$ref": "#/$defs/TaskComment"
+      },
+      "title": "Task Comments",
+      "type": "array"
+    },
+    "comment_reactions": {
+      "items": {
+        "$ref": "#/$defs/CommentReaction"
+      },
+      "title": "Comment Reactions",
+      "type": "array"
+    },
+    "activities": {
+      "items": {
+        "$ref": "#/$defs/ActivityEvent"
+      },
+      "title": "Activities",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "exported_at",
+    "workspace"
+  ],
+  "title": "WorkspaceDocument",
+  "type": "object"
+}

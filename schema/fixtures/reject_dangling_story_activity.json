@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.2",
+  "exported_at": "2026-11-30T09:00:00Z",
+  "teams": [
+    {
+      "id": "team-beanboss-core",
+      "name": "BeanBoss Core",
+      "description": "",
+      "created_at": "2026-11-30T09:00:00Z",
+      "updated_at": "2026-11-30T09:00:00Z"
+    }
+  ],
+  "owners": [
+    {
+      "id": "owner-maya-chen",
+      "name": "Maya Chen",
+      "team_id": "team-beanboss-core",
+      "created_at": "2026-11-30T09:00:00Z",
+      "updated_at": "2026-11-30T09:00:00Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "project-backlog",
+      "name": "Backlog",
+      "description": "",
+      "status": "active",
+      "progress": 0,
+      "created_at": "2026-11-30T00:00:00Z",
+      "updated_at": "2026-11-30T00:00:00Z"
+    }
+  ],
+  "stories": [
+    {
+      "id": "story-backlog",
+      "name": "Backlog",
+      "description": "",
+      "progress": 0,
+      "created_at": "2026-11-30T00:00:00Z",
+      "updated_at": "2026-11-30T00:00:00Z"
+    }
+  ],
+  "labels": [],
+  "tasks": [
+    {
+      "id": "task-plain-two",
+      "title": "Task without labels",
+      "description": "",
+      "owner_id": "owner-maya-chen",
+      "project_id": "project-backlog",
+      "story_id": "story-backlog",
+      "parent_id": null,
+      "status": "todo",
+      "priority": "low",
+      "due_date": "2026-12-02",
+      "depends_on": [],
+      "label_ids": [],
+      "created_at": "2026-11-30T09:00:00Z",
+      "updated_at": "2026-11-30T09:00:00Z",
+      "status_changed_at": "2026-11-30T09:00:00Z"
+    }
+  ],
+  "task_comments": [],
+  "comment_reactions": [],
+  "activities": [
+    {
+      "id": "activity-story-created",
+      "type": "story_created",
+      "entity_type": "story",
+      "entity_id": "story-gone",
+      "entity_label": "Gone story",
+      "message": "Story \u201cGone story\u201d created",
+      "timestamp": "2026-11-30T09:10:00Z"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.1",
+  "exported_at": "2026-11-27T09:00:00Z",
+  "teams": [
+    {
+      "id": "team-beanboss-core",
+      "name": "BeanBoss Core",
+      "description": "",
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "owners": [
+    {
+      "id": "owner-maya-chen",
+      "name": "Maya Chen",
+      "team_id": "team-beanboss-core",
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "projects": [],
+  "stories": [],
+  "labels": [
+    {
+      "id": "label-bug",
+      "name": "Bug",
+      "color": "#f76808"
+    },
+    {
+      "id": "label-polish",
+      "name": "Polish",
+      "color": "#8e4ec6"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-labeled-one",
+      "title": "Task with labels",
+      "description": "",
+      "owner_id": "owner-maya-chen",
+      "project_id": null,
+      "story_id": null,
+      "parent_id": null,
+      "status": "todo",
+      "priority": "medium",
+      "due_date": "2026-12-01",
+      "depends_on": [],
+      "label_ids": [
+        "label-bug",
+        "label-polish"
+      ],
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z",
+      "status_changed_at": "2026-11-27T09:00:00Z"
+    },
+    {
+      "id": "task-plain-two",
+      "title": "Task without labels",
+      "description": "",
+      "owner_id": "owner-maya-chen",
+      "project_id": null,
+      "story_id": null,
+      "parent_id": null,
+      "status": "todo",
+      "priority": "low",
+      "due_date": "2026-12-02",
+      "depends_on": [],
+      "label_ids": [],
+      "created_at": "2026-11-27T09:00:00Z",
+      "updated_at": "2026-11-27T09:00:00Z",
+      "status_changed_at": "2026-11-27T09:00:00Z"
+    }
+  ],
+  "task_comments": [
+    {
+      "id": "comment-v11-one",
+      "task_id": "task-labeled-one",
+      "author_id": "owner-maya-chen",
+      "body": "Looks good — merging after review.",
+      "created_at": "2026-11-27T10:00:00Z",
+      "updated_at": "2026-11-27T10:00:00Z"
+    }
+  ],
+  "comment_reactions": [
+    {
+      "id": "reaction-v11-one",
+      "comment_id": "comment-v11-one",
+      "owner_id": "owner-maya-chen",
+      "emoji": "👍",
+      "created_at": "2026-11-27T10:05:00Z"
+    }
+  ],
+  "activities": []
+}

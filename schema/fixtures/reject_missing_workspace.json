@@ -1,0 +1,167 @@
+{
+  "schema_version": "1.4",
+  "exported_at": "2026-11-19T03:30:00Z",
+  "teams": [
+    {
+      "id": "team-beanboss-core",
+      "name": "BeanBoss Core",
+      "description": "The crew that builds and maintains BeanBoss.",
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z"
+    }
+  ],
+  "members": [
+    {
+      "id": "member-maya-chen",
+      "name": "Maya Chen",
+      "team_ids": [
+        "team-beanboss-core"
+      ],
+      "capacity_hours_per_day": 8,
+      "role": "developer",
+      "account_id": null,
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z"
+    },
+    {
+      "id": "member-sam-okafor",
+      "name": "Sam Okafor",
+      "team_ids": [
+        "team-beanboss-core"
+      ],
+      "capacity_hours_per_day": 8,
+      "role": "developer",
+      "account_id": null,
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "project-beanboss-self",
+      "name": "BeanBoss \u2014 App Development",
+      "description": "BeanBoss's own development backlog.",
+      "status": "active",
+      "progress": 50,
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T03:30:00Z"
+    },
+    {
+      "id": "project-backlog",
+      "name": "Backlog",
+      "description": "Default project: tasks without a project land here.",
+      "status": "active",
+      "progress": 0,
+      "created_at": "2026-11-30T00:00:00Z",
+      "updated_at": "2026-11-30T00:00:00Z"
+    }
+  ],
+  "stories": [
+    {
+      "id": "story-data-layer",
+      "name": "Self-hosted data layer",
+      "description": "Persist and move the workspace.",
+      "progress": 50,
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T03:30:00Z"
+    },
+    {
+      "id": "story-backlog",
+      "name": "Backlog",
+      "description": "Default story: tasks without a story land here.",
+      "progress": 0,
+      "created_at": "2026-11-30T00:00:00Z",
+      "updated_at": "2026-11-30T00:00:00Z"
+    }
+  ],
+  "labels": [],
+  "tasks": [
+    {
+      "id": "task-design-json-model",
+      "title": "Design JSON data model with task dependencies",
+      "description": "Pydantic models as the single source of truth.",
+      "assignee_id": "member-maya-chen",
+      "project_id": "project-beanboss-self",
+      "story_id": "story-data-layer",
+      "parent_id": null,
+      "status": "in_progress",
+      "priority": "high",
+      "due_date": "2026-11-23",
+      "depends_on": [],
+      "label_ids": [],
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T03:30:00Z",
+      "status_changed_at": "2026-11-19T03:30:00Z",
+      "estimated_effort_hours": 8
+    },
+    {
+      "id": "task-export-import",
+      "title": "Export and import workspace as JSON",
+      "description": "Download and restore the workspace.",
+      "assignee_id": "member-sam-okafor",
+      "project_id": "project-beanboss-self",
+      "story_id": "story-data-layer",
+      "parent_id": null,
+      "status": "todo",
+      "priority": "medium",
+      "due_date": "2026-11-26",
+      "depends_on": [
+        "task-design-json-model"
+      ],
+      "label_ids": [],
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T02:00:00Z",
+      "status_changed_at": "2026-11-19T02:00:00Z",
+      "estimated_effort_hours": 8
+    },
+    {
+      "id": "task-search",
+      "title": "Search across tasks",
+      "description": "",
+      "assignee_id": "member-sam-okafor",
+      "project_id": "project-backlog",
+      "story_id": "story-backlog",
+      "parent_id": null,
+      "status": "done",
+      "priority": "medium",
+      "due_date": "2026-11-24",
+      "depends_on": [],
+      "label_ids": [],
+      "created_at": "2026-11-19T02:00:00Z",
+      "updated_at": "2026-11-19T03:30:00Z",
+      "status_changed_at": "2026-11-19T03:30:00Z",
+      "estimated_effort_hours": 8
+    }
+  ],
+  "task_comments": [],
+  "comment_reactions": [],
+  "activities": [
+    {
+      "id": "activity-a1",
+      "type": "task_status_changed",
+      "entity_type": "task",
+      "entity_id": "task-design-json-model",
+      "entity_label": "Design JSON data model with task dependencies",
+      "message": "Task \u201cDesign JSON data model\u2026\u201d moved to In Progress",
+      "timestamp": "2026-11-19T03:30:00Z"
+    },
+    {
+      "id": "activity-a2",
+      "type": "task_deleted",
+      "entity_type": "task",
+      "entity_id": "task-already-gone",
+      "entity_label": "Scratch task",
+      "message": "Task \u201cScratch task\u201d deleted",
+      "timestamp": "2026-11-19T02:00:00Z"
+    },
+    {
+      "id": "activity-a3",
+      "type": "system",
+      "entity_type": null,
+      "entity_id": null,
+      "entity_label": null,
+      "message": "Sample workspace initialized",
+      "timestamp": "2026-11-19T02:00:00Z"
+    }
+  ]
+}

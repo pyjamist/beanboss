@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.1",
+  "exported_at": "2026-11-27T09:00:00Z",
+  "teams": [],
+  "owners": [],
+  "projects": [],
+  "stories": [],
+  "labels": [
+    {
+      "id": "label-bug",
+      "name": "Bug",
+      "color": "#f76808"
+    },
+    {
+      "id": "label-bug-two",
+      "name": "bug",
+      "color": "#0068c1"
+    }
+  ],
+  "tasks": [],
+  "activities": []
+}
