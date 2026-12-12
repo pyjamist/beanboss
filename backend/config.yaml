@@ -64,15 +64,15 @@ auth:
   # BEANBOSS_COOKIE_SECURE=1 takes that posture per deployment without forking
   # this file (security review P1).
   cookie_secure: false
-  # Log the OTP reset code at INFO (docs/auth/DESIGN.md D2). True by default so
-  # the forgot-password flow stays testable locally, but it means a reset code
-  # lands in the service log - which an auditor reads as a leak. Set false for
-  # any deployment that is not a trusted local one; the browser then has no way
-  # to read its code except out-of-band, which is the point.
-  # BEANBOSS_LOG_OTP_CODES=0 takes that posture per deployment. Note the e2e
-  # harnesses that complete forgot-password end to end read the code from this
-  # log, so turning it off stops those.
-  log_otp_codes: true
+  # Log the OTP reset code at INFO (docs/auth/DESIGN.md D2). FALSE by default
+  # (security review, December 2026): a reset code in the service log is a
+  # credential in the log, and logs get shipped, retained and read. A trusted
+  # local environment opts in explicitly - BEANBOSS_LOG_OTP_CODES=1, or true
+  # here - which is what the test suite and the forgot-password e2e harnesses
+  # do, so they can still read the code from the structured log. With it off
+  # the reset still works; the code is simply unrecoverable from the log, and a
+  # password_reset_otp_suppressed event records that one was withheld.
+  log_otp_codes: false
 
 database:
   # Relative paths resolve against the repository root; the file is

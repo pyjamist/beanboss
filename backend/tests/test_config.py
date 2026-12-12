@@ -81,9 +81,10 @@ def test_boolean_env_override_is_not_the_raw_string(monkeypatch):
     """
     monkeypatch.delenv("BEANBOSS_COOKIE_SECURE", raising=False)
     monkeypatch.delenv("BEANBOSS_LOG_OTP_CODES", raising=False)
-    # The checked-in defaults are the plain-http local posture.
+    # Both checked-in defaults are now the SAFE posture: no Secure flag over
+    # plain http (it would break sign-in), and no reset code in the log.
     assert config.cookie_secure() is False
-    assert config.auth_log_otp_codes() is True
+    assert config.auth_log_otp_codes() is False
 
     monkeypatch.setenv("BEANBOSS_COOKIE_SECURE", "false")
     monkeypatch.setenv("BEANBOSS_LOG_OTP_CODES", "false")

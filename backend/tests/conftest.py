@@ -64,6 +64,22 @@ def _isolate_database(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _otp_logging_for_the_suite(monkeypatch):
+    """Opt the SUITE in to OTP logging - the trusted local environment.
+
+    ``auth.log_otp_codes`` now defaults to false (a reset code in a collected
+    log is a credential), and the forgot-password tests read the code out of
+    the structured log exactly as an operator would. Rather than lean on a
+    permissive default, the suite states the exception explicitly - the same
+    opt-in a deployment has to make, so the tests exercise the real mechanism.
+
+    ``test_otp_logging_is_gated_by_config`` still overrides it to false and
+    asserts the suppression, so the gate itself stays covered.
+    """
+    monkeypatch.setenv("BEANBOSS_LOG_OTP_CODES", "1")
+
+
+@pytest.fixture(autouse=True)
 def _reset_process_state():
     """Reset the in-memory auth state around every test.
 

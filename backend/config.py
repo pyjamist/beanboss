@@ -45,7 +45,7 @@ DEFAULTS: dict[str, Any] = {
         "password_min_length": 8,
         "cookie_name": "beanboss_session",
         "cookie_secure": False,
-        "log_otp_codes": True,
+        "log_otp_codes": False,
     },
     "database": {"path": "data/beanboss.db"},
     "activity": {"max_events": 50},
@@ -250,9 +250,15 @@ def auth_password_min_length() -> int:
 def auth_log_otp_codes() -> bool:
     """Whether to log OTP reset codes at INFO (docs/auth/DESIGN.md D2).
 
-    On by default for a trusted local deployment - the forgot-password flow
-    stays testable end to end, which the e2e harnesses rely on. Set false for
-    anything else: a reset code in the service log is a credential in the log,
-    and the e2e harnesses that read it from there stop working.
+    OFF by default (security review, December 2026): a reset code in the
+    service log is a credential in the log, and logs get shipped, retained and
+    read by people who should never see one. A trusted local environment opts
+    in explicitly - ``BEANBOSS_LOG_OTP_CODES=1``, or ``auth.log_otp_codes:
+    true`` in the YAML - which is what the test suite and the forgot-password
+    e2e harnesses do so they can still read the code from the structured log.
+
+    With it off the reset still works end to end; the code is simply
+    unrecoverable from the log, and a ``password_reset_otp_suppressed`` event
+    records that one was withheld.
     """
     return bool(load()["auth"]["log_otp_codes"])
