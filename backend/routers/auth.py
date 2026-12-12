@@ -19,11 +19,12 @@ Deliberate properties (the design's, not mine):
 - **One transaction per write.** A session and its ``account_login`` row
   commit together; a failed mutation leaves no audit row.
 
-The throttle counters are in-memory (single-worker uvicorn - documented in
-DESIGN.md §4); a restart clears them, which only ever loosens the limit.
+The throttle counters are durable (migration 0015), so restarting the service
+cannot clear a lockout - DESIGN.md §4.
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import sqlite3
 import time
@@ -42,6 +43,41 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 #: string, one code, no account-existence signal.
 INVALID_CREDENTIALS = "Invalid login or password."
 INVALID_OTP = "That reset code is not valid."
+
+
+@contextlib.contextmanager
+def _write_transaction(conn: sqlite3.Connection):
+    """One ``BEGIN IMMEDIATE`` ... ``COMMIT``, rolling back on any exception.
+
+    Two reasons this does not use ``with conn:``.
+
+    Python only opens an implicit transaction before DML, so a guard SELECT
+    that must be atomic with the writes following it would run OUTSIDE the
+    transaction - which is exactly the first-run bootstrap's "is the workspace
+    already claimed" check. And the implicit transaction is DEFERRED: two
+    readers can both start, then collide on the first write. ``IMMEDIATE``
+    takes the write lock at BEGIN, so check-then-write is serialized against
+    every other writer. That is what makes bootstrap and OTP consumption
+    single-shot rather than best-effort.
+
+    The busy timeout on the connection (``database.connect()``, 5000 ms) is
+    what makes the loser wait instead of fail: ``BEGIN IMMEDIATE`` blocks
+    until the winner commits, so check-then-write is serialized rather than
+    one of the two racing with ``database is locked``. The guard SELECT or the
+    conditional UPDATE then simply matches no row, and the request is refused
+    409/403 - which is the single-shot guarantee above, not a best-effort
+    check. At ``busy_timeout = 0`` that refusal degrades into an unhandled
+    "database is locked" (a 500): the atomicity would still be correct, but
+    unreachable under real contention.
+    """
+    conn.isolation_level = None  # autocommit - this context manager drives it
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield conn
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    conn.execute("COMMIT")
 
 
 class LoginBody(BaseModel):
@@ -201,30 +237,41 @@ def bootstrap(body: BootstrapBody, response: Response) -> dict:
             422, "password_too_short",
             f"Password must be at least {sessions.password_min_length()} characters.",
         )
+    # argon2id is deliberately ~100ms, so it is computed BEFORE the write
+    # transaction below. Holding SQLite's single write lock across a slow KDF
+    # would serialize every other writer in the service behind a first-run
+    # signup - and under contention that is exactly the window two racing
+    # requests would be fighting over.
+    password_hash = sessions.hash_password(body.password)
     conn = database.connect()
     try:
-        if _account_count(conn):
-            raise CodedHTTPException(
-                409, "bootstrap_unavailable",
-                "This workspace already has an account. Sign in instead.",
-            )
-        workspace = conn.execute(
-            "SELECT id FROM workspaces ORDER BY id LIMIT 1"
-        ).fetchone()
-        if workspace is None:
-            # Cannot happen on a migrated database (the tenancy root is
-            # structural), but fail loudly rather than inserting orphans.
-            raise CodedHTTPException(409, "no_workspace", "No workspace exists to join.")
+        # The claim check and the inserts are ONE write transaction. Checked
+        # outside it, two concurrent first-run requests both read zero accounts
+        # and both insert - and because only `login` is UNIQUE, two DIFFERENT
+        # logins would each succeed, minting a second Manager and leaving the
+        # workspace assignee pointing at whichever committed last.
+        with _write_transaction(conn):
+            if _account_count(conn):
+                raise CodedHTTPException(
+                    409, "bootstrap_unavailable",
+                    "This workspace already has an account. Sign in instead.",
+                )
+            workspace = conn.execute(
+                "SELECT id FROM workspaces ORDER BY id LIMIT 1"
+            ).fetchone()
+            if workspace is None:
+                # Cannot happen on a migrated database (the tenancy root is
+                # structural), but fail loudly rather than inserting orphans.
+                raise CodedHTTPException(
+                    409, "no_workspace", "No workspace exists to join.")
 
-        account_id = f"account-{uuid.uuid4()}"
-        member_id = f"member-{uuid.uuid4()}"
-        now = utcnow_z()
-        with conn:
+            account_id = f"account-{uuid.uuid4()}"
+            member_id = f"member-{uuid.uuid4()}"
+            now = utcnow_z()
             conn.execute(
                 "INSERT INTO accounts (id, login, display_name, password_hash,"
                 " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (account_id, login_name, display_name,
-                 sessions.hash_password(body.password), now, now),
+                (account_id, login_name, display_name, password_hash, now, now),
             )
             conn.execute(
                 "INSERT INTO members (id, name, workspace_id, role, account_id,"
@@ -257,7 +304,9 @@ def bootstrap(body: BootstrapBody, response: Response) -> dict:
         sessions.set_session_cookie(response, token, sessions.session_ttl_hours() * 3600)
         return payload
     except sqlite3.IntegrityError:
-        # login is UNIQUE: two browsers racing the first-run form.
+        # login is UNIQUE: the last line of defence if two requests ever race
+        # with the SAME login. Different logins are stopped by the transaction
+        # above, not by this.
         raise CodedHTTPException(
             409, "bootstrap_unavailable",
             "This workspace already has an account. Sign in instead.",
@@ -459,43 +508,79 @@ def reset_password(body: ResetPasswordBody, response: Response) -> dict[str, str
         if account is None:
             # Same answer as a bad code: no account-existence signal.
             raise CodedHTTPException(403, "permission_denied", INVALID_OTP)
-        with conn:
-            # The LIVE code is the newest row. ``created_at`` is second-precision
-            # and ``id`` is a random uuid, so a code issued in the same second as
-            # its predecessor ties on both - ``rowid`` (SQLite's monotonic
-            # insertion counter) is the only deterministic tie-break. Filtering
-            # on ``consumed = 0`` here would blur "already used" into "no code",
-            # which the audit trail distinguishes.
-            otp = conn.execute(
-                "SELECT * FROM password_reset_otps WHERE account_id = ?"
-                " ORDER BY rowid DESC",
-                (account["id"],),
-            ).fetchone()
-            reason = _otp_failure_reason(conn, otp, body.code)
-            if reason is not None:
+        # --- Phase 1: cheap, read-only code validation. No write lock held.
+        # hash_otp is sha256, not a slow KDF, so verifying the code here costs
+        # microseconds. Keeping it out of phase 3's transaction is what lets the
+        # expensive work stay outside the write lock.
+        #
+        # The LIVE code is the newest row. ``created_at`` is second-precision
+        # and ``id`` is a random uuid, so a code issued in the same second as
+        # its predecessor ties on both - ``rowid`` (SQLite's monotonic
+        # insertion counter) is the only deterministic tie-break. Filtering on
+        # ``consumed = 0`` here would blur "already used" into "no code", which
+        # the audit trail distinguishes.
+        otp = conn.execute(
+            "SELECT * FROM password_reset_otps WHERE account_id = ?"
+            " ORDER BY rowid DESC",
+            (account["id"],),
+        ).fetchone()
+        reason = _otp_failure_reason(conn, otp, body.code)
+        if reason is not None:
+            # The attempt bump and the failure record are their own small
+            # transaction. The security gate is phase 3's conditional consume,
+            # not this one.
+            with conn:
                 audit.insert_audit(
                     conn, actor_id=account["id"], action="password_reset_failed",
                     changes={"login": login_name, "reason": reason},
                 )
-        if reason is not None:
             raise CodedHTTPException(403, "permission_denied", INVALID_OTP)
+
+        # --- Phase 2: the only slow work, still outside any write transaction.
+        # argon2id is deliberately ~100ms; holding SQLite's single write lock
+        # across it would serialize every writer in the service behind a
+        # password reset. Both calls are computed here so phase 3 is pure SQL.
         if sessions.verify_password(account["password_hash"], body.new_password):
             raise CodedHTTPException(
                 422, "invalid_payload",
                 "The new password must differ from the current one.",
             )
-        with conn:
-            conn.execute(
-                "UPDATE accounts SET password_hash = ?, updated_at = ? WHERE id = ?",
-                (sessions.hash_password(body.new_password), utcnow_z(), account["id"]),
-            )
-            conn.execute(
-                "UPDATE password_reset_otps SET consumed = 1 WHERE id = ?", (otp["id"],)
-            )
-            sessions.invalidate_account_sessions(conn, account["id"])
-            audit.insert_audit(
-                conn, actor_id=account["id"], action="password_reset_completed",
-            )
+        new_hash = sessions.hash_password(body.new_password)
+
+        # --- Phase 3: ONE atomic write transaction, SQL only. The consume is
+        # CONDITIONAL - it matches an unused, unexpired code still under its
+        # attempt cap - and exactly one affected row is what allows the password
+        # to change. Two requests presenting the same code cannot both reset:
+        # the second matches no row and is refused, rather than silently
+        # applying a second password.
+        lost_race = False
+        with _write_transaction(conn):
+            consumed = conn.execute(
+                "UPDATE password_reset_otps SET consumed = 1"
+                " WHERE id = ? AND consumed = 0 AND attempts < ?"
+                " AND expires_at > ?",
+                (otp["id"], sessions.otp_max_attempts(), sessions.iso_now_plus(0)),
+            ).rowcount
+            if consumed != 1:
+                # Another request consumed this code first.
+                lost_race = True
+                audit.insert_audit(
+                    conn, actor_id=account["id"], action="password_reset_failed",
+                    changes={"login": login_name, "reason": "already_used"},
+                )
+            else:
+                conn.execute(
+                    "UPDATE accounts SET password_hash = ?, updated_at = ?"
+                    " WHERE id = ?",
+                    (new_hash, utcnow_z(), account["id"]),
+                )
+                sessions.invalidate_account_sessions(conn, account["id"])
+                audit.insert_audit(
+                    conn, actor_id=account["id"],
+                    action="password_reset_completed",
+                )
+        if lost_race:
+            raise CodedHTTPException(403, "permission_denied", INVALID_OTP)
         # This browser's own cookie died with the reset.
         sessions.clear_session_cookie(response)
         return {"status": "ok"}

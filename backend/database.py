@@ -53,6 +53,16 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
+    # Wait - rather than fail at once - when another connection holds the write
+    # lock. The single-shot auth operations depend on this: a losing writer in
+    # BEGIN IMMEDIATE blocks here until the winner commits, so its guard SELECT
+    # or conditional UPDATE then matches no row and it is refused 409/403.
+    # sqlite3.connect() already defaults to timeout=5.0 (the same 5000 ms), so
+    # this pins an invariant the auth contract relies on instead of inheriting
+    # it silently - ``PRAGMA busy_timeout = 0`` would turn every race into an
+    # unhandled "database is locked" (a 500) and make the atomicity work
+    # correct but unreachable.
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 

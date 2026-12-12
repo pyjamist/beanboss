@@ -780,3 +780,136 @@ def test_audit_diff_helper_reports_only_what_changed():
         {"field": "id", "before": "task-x", "after": None},
         {"field": "title", "before": "First", "after": None},
     ]
+
+
+# --- concurrency: the two single-shot operations (security review, Dec 2026) --
+
+
+def test_first_run_bootstrap_is_single_shot_under_concurrency(tmp_path, monkeypatch):
+    """Two simultaneous first-run requests with DIFFERENT logins: one wins.
+
+    The claim check has to live inside the write transaction. Checked outside
+    it, both requests read zero accounts and both insert - and because only
+    `login` is UNIQUE, two different logins would each succeed, minting a
+    second Manager and leaving the workspace assignee on whichever committed
+    last.
+    """
+    import threading
+
+    monkeypatch.setenv("BEANBOSS_DB", str(tmp_path / "bootstrap-race.db"))
+    database.run_migrations()
+
+    # Clients are built BEFORE the threads. Entering `with TestClient(app)`
+    # inside each thread runs the app lifespan concurrently, and both would
+    # drive alembic over the same database file.
+    clients = [TestClient(app), TestClient(app)]
+
+    barrier = threading.Barrier(2, timeout=30)
+    results: list[tuple[int, str]] = []
+    lock = threading.Lock()
+
+    def attempt(client, login_name: str) -> None:
+        barrier.wait()  # release both at the same instant
+        response = client.post("/api/v1/auth/bootstrap", json={
+            "login": login_name,
+            "display_name": login_name.replace(".", " ").title(),
+            "password": "race-password-1",
+        })
+        code = ""
+        if response.headers.get("content-type", "").startswith("application/json"):
+            code = response.json().get("code", "")
+        with lock:
+            results.append((response.status_code, code))
+
+    threads = [
+        threading.Thread(target=attempt, args=(client, name))
+        for client, name in zip(clients, ("race.one", "race.two"))
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+
+    assert len(results) == 2, f"both attempts must report: {results}"
+    winners = [r for r in results if r[0] == 200]
+    losers = [r for r in results if r[0] == 409]
+    assert len(winners) == 1, f"exactly one bootstrap may succeed, got {results}"
+    assert len(losers) == 1, f"the other must be refused with 409, got {results}"
+    assert losers[0][1] == "bootstrap_unavailable", losers
+
+    conn = database.connect()
+    try:
+        accounts = [r["login"] for r in conn.execute("SELECT login FROM accounts")]
+        members = conn.execute("SELECT COUNT(*) AS n FROM members").fetchone()["n"]
+        managers = conn.execute(
+            "SELECT COUNT(*) AS n FROM members WHERE role = 'manager'"
+        ).fetchone()["n"]
+        assignee = conn.execute(
+            "SELECT assignee_member_id FROM workspaces"
+        ).fetchone()["assignee_member_id"]
+    finally:
+        conn.close()
+
+    assert len(accounts) == 1, f"exactly one account may exist: {accounts}"
+    assert members == 1 and managers == 1, "exactly one Manager may be minted"
+    assert assignee, "the surviving account must hold the workspace assignee"
+
+
+def test_one_otp_cannot_reset_the_password_twice(seeded_client, log_capture):
+    """Two concurrent resets presenting the SAME code: exactly one applies.
+
+    The consume is conditional (unused, unexpired, under the attempt cap) and
+    its rowcount must be exactly 1 before the password changes, so a second
+    request cannot silently overwrite the first one's result.
+    """
+    import threading
+
+    _seed_reset_account(seeded_client, login="dev.race", password="initial-password-1")
+    seeded_client.post("/api/v1/auth/forgot-password", json={"login": "dev.race"})
+    code = _otp_codes(log_capture.getvalue(), "dev.race")[-1]
+    assert len(code) == 6
+
+    # Built before the threads, as in the bootstrap race above.
+    clients = [TestClient(app), TestClient(app)]
+
+    barrier = threading.Barrier(2, timeout=30)
+    statuses: list[int] = []
+    lock = threading.Lock()
+
+    def attempt(client, new_password: str) -> None:
+        barrier.wait()
+        response = client.post("/api/v1/auth/reset-password", json={
+            "login": "dev.race", "code": code, "new_password": new_password,
+        })
+        with lock:
+            statuses.append(response.status_code)
+
+    passwords = ("first-race-password", "second-race-password")
+    threads = [
+        threading.Thread(target=attempt, args=(client, p))
+        for client, p in zip(clients, passwords)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+
+    assert sorted(statuses) == [200, 403], f"exactly one reset may win: {statuses}"
+
+    # Exactly one of the two passwords is now the account's - not both, and not
+    # whichever thread happened to commit last.
+    conn = database.connect()
+    try:
+        stored = conn.execute(
+            "SELECT password_hash FROM accounts WHERE login = 'dev.race'"
+        ).fetchone()["password_hash"]
+        consumed = conn.execute(
+            "SELECT COUNT(*) AS n FROM password_reset_otps"
+            " WHERE consumed = 1"
+        ).fetchone()["n"]
+    finally:
+        conn.close()
+
+    matches = [p for p in passwords if sessions.verify_password(stored, p)]
+    assert len(matches) == 1, f"exactly one password may match: {matches}"
+    assert consumed == 1, f"the code must be consumed exactly once: {consumed}"
