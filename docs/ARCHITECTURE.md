@@ -105,7 +105,7 @@ Environment:
 
 Every mutation follows one shape: browser `POST`/`PATCH`/`DELETE` → Pydantic validation (422 on bad wire) → **one SQLite transaction** (entity change + activity event + progress recompute; 409 on business-rule violations) → `200`/`204` → the browser re-fetches `GET /api/v1/workspace` and re-applies the snapshot. The full sequence diagram and the endpoint tables live in `docs/DB_DESIGN.md` §2 - 3.
 
-**First run:** the service applies its alembic migrations at startup (schema, then the recorded initial workspace), so a brand-new checkout needs no setup beyond starting both processes - the first page load is already populated. The bootstrap retries with capped backoff while the service is down (a waiting banner is shown), so the app may start before the API.
+**First run:** the service applies its alembic migrations at startup (schema, then the recorded initial workspace - re-baselined to EMPTY by migration 0016, which keeps only the root `workspaces` row so the first insert has a tenant to hang off). A brand-new checkout therefore starts with nothing to browse: `make dev` installs any missing dependencies, and the first page load shows **Create your workspace**, where the first account created becomes the Manager and signs you in (`e2e/bootstrap-check.js` covers this flow). The bootstrap retries with capped backoff while the service is down (a waiting banner is shown), so the app may start before the API.
 
 ## Verification
 
