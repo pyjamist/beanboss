@@ -20,6 +20,12 @@ ROOT_DIR := $(CURDIR)
 # `make API_PORT=9000 api` still overrides for a one-off run.
 API_PORT ?= $(shell uv run python -c 'from backend.config import server_port; print(server_port())' 2>/dev/null || echo 8100)
 APP_PORT ?= 3030
+# Where `make clean`'s message points when it says the database was left
+# untouched. Same lazy uv-run lookup as API_PORT above: backend/config.py is
+# the single reader of config.yaml, an inherited BEANBOSS_DB environment
+# variable wins over it, and the literal fallback keeps `make clean` working
+# where uv or the venv is not available yet.
+BEANBOSS_DB ?= $(shell uv run python -c 'from backend.config import db_path; print(db_path())' 2>/dev/null || echo data/beanboss.db)
 
 .PHONY: help setup dev api app stop restart test migrate clean
 
