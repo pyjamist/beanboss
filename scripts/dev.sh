@@ -12,6 +12,23 @@ APP_PORT="${APP_PORT:-3030}"
 # Make sure the uv-managed environment is up to date (a no-op when current).
 uv sync --quiet
 
+# A fresh pull has no node_modules (it is gitignored), and `npm run dev`
+# below would die with `next: command not found`. Install the JS
+# dependencies here - the counterpart of `uv sync` above on the Python
+# side - so `make dev` really is one command. The check is keyed on the
+# binary the app runs, not the directory, so a half-finished install
+# re-runs instead of failing later. `npm install` (not `npm ci`) so a
+# package.json edit without a refreshed lockfile still boots; CI keeps
+# `npm ci` for reproducibility. Runs before the API starts so a failed
+# install exits cleanly instead of leaving a started service behind.
+if [ ! -x node_modules/.bin/next ]; then
+  echo "BeanBoss: node_modules missing - installing npm dependencies (one time)..."
+  if ! npm install; then
+    echo "BeanBoss: npm install failed - the web app cannot start." >&2
+    exit 1
+  fi
+fi
+
 # Port (for the health-wait URL and the echo) from backend/config.yaml.
 API_PORT="${API_PORT:-$(.venv/bin/python -c 'from backend.config import server_port; print(server_port())' 2>/dev/null || echo 8100)}"
 

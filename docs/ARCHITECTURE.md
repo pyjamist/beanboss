@@ -89,7 +89,7 @@ data/           # beanboss.db (gitignored; override with BEANBOSS_DB)
 
 ## Runtime
 
-Two local processes, nothing else - `make dev` starts both in one command (`make setup` syncs the uv-managed Python environment first):
+Two local processes, nothing else - `make dev` starts both in one command (it syncs the uv-managed Python environment and installs the npm dependencies when `node_modules` is missing, so a fresh pull needs no separate install step; `make setup` does the Python half up front):
 
 | Process | Command | Port | Notes |
 |---|---|---|---|

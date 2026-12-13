@@ -33,11 +33,10 @@ It is aimed at developers and small teams who want a lightweight alternative to 
 Two processes: the **API** (FastAPI, port 8100) and the **web app** (Next.js, port 3030).
 
 ```bash
-npm install                              # only if node_modules is missing
-make setup                               # sync the Python environment (uv)
-
 make dev      # one command - starts the API and the app together (Ctrl-C stops both)
 ```
+
+On a fresh pull `make dev` installs what is missing first - `uv sync` for the Python environment and `npm install` when `node_modules` is absent - so no separate install step is needed. (`make setup` still syncs the Python environment up front if you prefer; the two-terminal variant below needs `npm install` once.)
 
 Or, separately, in two terminals:
 
@@ -70,7 +69,7 @@ The service's SQLite database (`beanboss.db`) is managed by **alembic migrations
 
 | Command            | Description                                       |
 | ------------------ | ------------------------------------------------- |
-| `make dev`         | Start the API (8100) and the web app (3030) together in one command |
+| `make dev`         | Start the API (8100) and the web app (3030) together in one command (installs missing dependencies first) |
 | `make stop`        | Stop whatever is listening on ports 8100 and 3030 |
 | `npm run dev`      | Start the web app dev server on port 3030         |
 | `npm run dev:api`  | Start the FastAPI service on port 8100, bound to loopback only (uvicorn)  |
