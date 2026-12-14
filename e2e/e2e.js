@@ -134,9 +134,14 @@ function e2eDragSource(page) {
     (await cardFor("Unused capacity").innerText()).includes(`${freshUnused}h`) &&
       (await cardFor("Unused capacity").innerText()).includes(`${freshPct}% of ${freshAvailable}h`),
   );
+  // The hardcoded 0 assumed a seed-only workspace; the live workspace also
+  // carries runtime tasks (AGENTS.md: keep the workspace-state assertions in
+  // sync). Compute the expectation from the same API snapshot the card
+  // renders - dashboard-view counts tasks with status !== "done".
+  const freshOpen = wsFresh.tasks.filter((t) => t.status !== "done").length;
   check(
-    "workspace: Open tasks card shows 0",
-    (await cardFor("Open tasks").innerText()).includes("\n0\n"),
+    `workspace: Open tasks card shows ${freshOpen}`,
+    (await cardFor("Open tasks").innerText()).includes(`\n${freshOpen}\n`),
   );
 
   // 2. Keyboard shortcut: "n" opens the task dialog, Escape closes it.
@@ -223,44 +228,125 @@ function e2eDragSource(page) {
       .catch(() => false),
   );
   const search = page.locator("#filter-search");
-  await search.fill("kanban");
+  // Search the suite's OWN fixture instead of a seed task: no live workspace
+  // task title contains "kanban" (verified against /api/v1/tasks), so the old
+  // assertion could only ever fail. The task created in check #10 is guaranteed
+  // present. ".first()" on Clear filters keeps the click unambiguous: with a
+  // filter active the toolbar ghost button renders, and a zero-match result
+  // additionally renders the EmptyState's bordered button (strict-mode trap).
+  await search.fill("past-date");
   await page.waitForTimeout(150);
-  const kanbanVisible = await page
-    .getByText("Kanban board view")
+  const matchVisible = await page
+    .getByText("E2E past-date task")
     .first()
     .isVisible()
     .catch(() => false);
-  const otherHidden = (await page.getByText("Search across tasks").first().count()) === 0;
-  check("search narrows to the matching task", kanbanVisible && otherHidden);
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  const emptyStateShown =
+    (await page.getByText("No tasks match the current filters").count()) > 0;
+  check("search narrows to the matching task", matchVisible && !emptyStateShown);
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
   await page.waitForTimeout(150);
+  // Seed-drift fix: the old assertion targeted the "Search across tasks"
+  // hint text that the E9.2 filter-bar rework removed from the tasks view.
+  // The "Showing X of Y" counter is the durable signal that the full list
+  // is back (filtered == total).
+  const counterText = await page
+    .getByText(/Showing \d+ of \d+/)
+    .first()
+    .innerText()
+    .catch(() => "");
+  const counterMatch = counterText.match(/Showing (\d+) of (\d+)/);
   check(
     "clear filters restores the full list",
-    await page.getByText("Search across tasks").first().isVisible().catch(() => false),
+    !!counterMatch && counterMatch[1] === counterMatch[2],
+    `counter="${counterText}"`,
   );
+
+  // Seed-drift fix (2026-12-14): the live workspace no longer carries the
+  // migration-era fixtures this suite was written against - project-beanboss-
+  // self, story-backlog, story-ergonomics, the "Tech Enablements" story and
+  // the "Design the SQLite schema" seed task are gone. Resolve real ids from
+  // the API once, and create the one story the technical-task gate needs
+  // (the app fires the gate for story names containing Tech/Enablement).
+  // The cleanup section removes the ephemeral story and every task.
+  const members = await (await fetch(`${API}/api/v1/members`)).json();
+  const projects = await (await fetch(`${API}/api/v1/projects`)).json();
+  const fixtureProject = projects[0];
+  const storiesNow = await (await fetch(`${API}/api/v1/stories`)).json();
+  let fixtureStory = storiesNow.find((s) => /tech enablements/i.test(s.name)) || null;
+  let fixtureStoryCreated = false;
+  if (!fixtureStory) {
+    const mkStory = await fetch(`${API}/api/v1/stories`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: "story-e2e-tech-enablements",
+        name: "E2E Tech Enablements",
+        description:
+          "Ephemeral story for e2e.js technical-task-gate fixtures; the cleanup section deletes it.",
+        progress: 0,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (mkStory.ok) {
+      fixtureStory = { id: "story-e2e-tech-enablements", name: "E2E Tech Enablements" };
+      fixtureStoryCreated = true;
+    }
+  }
+  const fixtureStoryId = (fixtureStory || storiesNow[0]).id;
 
   // 4b. (a) The full task definition is readable in the context panel.
   //      E10.3 drift (STATUS §6): the row no longer carries a description
   //      snippet or inline expansion - selecting the row reveals the full
-  //      definition on the panel instead.
-  const designRow = page
+  //      definition on the panel instead. Seed-drift fix: the check used to
+  //      select the migration-era "Design the SQLite schema" seed task (gone
+  //      from live workspaces); it now creates its own fixture, enriches it
+  //      with a deep marker via the API, and asserts the marker renders.
+  const ctxTitle = "E2E context panel task";
+  const ctxMarker = "E2E-FULLDEF-MARKER-7391";
+  await fetch(`${API}/api/v1/tasks`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      id: "task-e2e-context-panel",
+      title: ctxTitle,
+      description:
+        "**Definition of done**\nProve the context panel renders the FULL definition.\n\nDeep marker paragraph: " + ctxMarker + " - only this substring proves full (not snippet) rendering.\n\n**Acceptance Criteria**\n- marker visible\n\n**Test coverage**\n- this suite",
+      assignee_id: members[0].id,
+      project_id: fixtureProject.id,
+      story_id: fixtureStoryId,
+      status: "todo",
+      priority: "medium",
+      due_date: localDate(3),
+      depends_on: [],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      status_changed_at: new Date().toISOString(),
+    }),
+  });
+  const ctxRow = page
     .locator("li")
-    .filter({
-      has: page.getByRole("heading", { name: "Design the SQLite schema and repository layer" }),
-    })
+    .filter({ has: page.getByRole("heading", { name: ctxTitle }) })
     .first();
-  await designRow.click();
+  await ctxRow
+    .waitFor({ timeout: 5000 })
+    .catch(async () => {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: "Up next" }).first().waitFor({ timeout: 15000 });
+      await navButton("Tasks").click();
+      await page.waitForTimeout(300);
+    });
+  await ctxRow.click();
   let fullDefShown = false;
   try {
     await page.waitForFunction(
-      () => {
+      (marker) => {
         const panel = document.querySelector('[aria-label="Task context"]');
         const text = panel ? panel.textContent : "";
-        // A substring only present deep in the seeded description proves the
-        // FULL definition renders (not a truncated snippet).
-        return !!(text && text.includes("DATA_MODEL_DESIGN.md"));
+        return !!(text && text.includes(marker));
       },
-      undefined,
+      ctxMarker,
       { timeout: 5000 },
     );
     fullDefShown =
@@ -275,10 +361,8 @@ function e2eDragSource(page) {
   //      The check creates its own technical task (in the Tech Enablements
   //      story, its Test coverage still carrying the placeholder) so the
   //      assertion holds regardless of the board's done/todo state; the
-  //      cleanup section deletes it.
-  const members = await (await fetch(`${API}/api/v1/members`)).json();
-  const stories = await (await fetch(`${API}/api/v1/stories`)).json();
-  const techStory = stories.find((s) => /tech enablements/i.test(s.name));
+  //      cleanup section deletes it. (members/stories resolve via the shared
+  //      fixture block above - no duplicate fetches here.)
   const techCreate = await fetch(`${API}/api/v1/tasks`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -288,8 +372,8 @@ function e2eDragSource(page) {
       description:
         "Definition of done: exercise the technical-task gates.\n\nAcceptance Criteria: Done is blocked while the Test coverage carries the placeholder.\n\nTest coverage: planned suites; update this section with the exact suites, counts, and files exercised before marking Done.",
       assignee_id: members[0].id,
-      project_id: "project-beanboss-self",
-      story_id: techStory ? techStory.id : "story-ergonomics",
+      project_id: fixtureProject.id,
+      story_id: fixtureStoryId,
       status: "todo",
       priority: "high",
       due_date: localDate(5),
@@ -400,8 +484,8 @@ function e2eDragSource(page) {
           title,
           description: "",
           assignee_id: membersB[0].id,
-          project_id: "project-beanboss-self",
-          story_id: "story-backlog",
+          project_id: fixtureProject.id,
+          story_id: fixtureStoryId,
           status: "todo",
           priority: "medium",
           due_date: localDate(5),
@@ -661,13 +745,19 @@ function e2eDragSource(page) {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Up next" }).first().waitFor({ timeout: 15000 });
   // E33.6 drift (2026-12-07): the 83% string lived on the removed Completed
-  // card - the persistence signal moves to the Open tasks card, which now
-  // shows the four tasks this run created (all still open).
+  // card - the persistence signal moves to the Open tasks card. Seed-drift
+  // fix (2026-12-14): the hardcoded "\n4\n" assumed a seed-only workspace
+  // with exactly this run's four fixtures; live workspaces carry runtime
+  // tasks too. Compute the expectation from the API at check time (same
+  // dynamic pattern as checks 3-5) - the assertion still proves the card
+  // survives the reload and reflects live workspace state.
+  const tasksNow = await (await fetch(`${API}/api/v1/tasks`)).json();
+  const expectedOpen = tasksNow.filter((t) => t.status !== "done").length;
   const openCardText = await cardFor("Open tasks").innerText();
   check(
     "workspace (incl. the created tasks) persists across reload",
-    openCardText.includes("\n4\n"),
-    `openCard=${JSON.stringify(openCardText.replace(/\n/g, " | "))}`,
+    openCardText.includes(`\n${expectedOpen}\n`),
+    `openCard=${JSON.stringify(openCardText.replace(/\n/g, " | "))} expected=${expectedOpen}`,
   );
 
   // 7a. Real-time updates: a change made by ANOTHER client reaches this open
@@ -698,8 +788,8 @@ function e2eDragSource(page) {
         assignee_id: rtMembers[0].id,
         // Required links (wire v1.2): the realtime tasks belong to the seeded
         // project/story so the creates are valid v1.2 payloads.
-        project_id: "project-beanboss-self",
-        story_id: "story-ergonomics",
+        project_id: fixtureProject.id,
+        story_id: fixtureStoryId,
         status: "todo",
         priority: "high",
         due_date: localDate(5),
@@ -812,8 +902,8 @@ function e2eDragSource(page) {
         title: convTitle,
         description: "",
         assignee_id: convMembers[0].id,
-        project_id: "project-beanboss-self",
-        story_id: "story-backlog",
+        project_id: fixtureProject.id,
+        story_id: fixtureStoryId,
         status: "todo",
         priority: "high",
         due_date: localDate(5),
@@ -913,7 +1003,14 @@ function e2eDragSource(page) {
     .getByText("E2E past-date task")
     .isVisible()
     .catch(() => false);
-  const ipCount = Number(await ipColumn.locator("span.ml-auto").first().innerText());
+  // Settle-wait: the board re-renders after a drop, so a single immediate
+  // read can observe a stale count node. Poll until the In Progress count
+  // actually decreases (or ~3s elapse) - the assertion itself is unchanged.
+  let ipCount = ipCountBefore;
+  for (let i = 0; i < 20 && ipCount === ipCountBefore; i += 1) {
+    await page.waitForTimeout(150);
+    ipCount = Number(await ipColumn.locator("span.ml-auto").first().innerText());
+  }
   const pausedCount = Number(await pausedColumn.locator("span.ml-auto").first().innerText());
   // E30.2 drift (2026-12-05): the board's dedicated "Back to dashboard"
   // button was removed with the header block (the board now sits in the
@@ -1357,7 +1454,9 @@ function e2eDragSource(page) {
     (await topbarH1.count()) === 1 &&
       (await topbarH1.first().innerText()) === "Search",
   );
-  await searchInput.fill("kanban");
+  // Seed-drift fix: no live workspace task matches "kanban"; query the
+  // suite's own fixture task instead (created in check #3, still alive here).
+  await searchInput.fill("past-date");
   await page.waitForTimeout(300);
   const searchResults = await page.locator("#search-results-list button").count();
   check("search page: a query lists results", searchResults >= 1, `results=${searchResults}`);
@@ -1394,6 +1493,7 @@ function e2eDragSource(page) {
   try {
     const createdTitles = [
       "E2E past-date task",
+      "E2E context panel task",
       "E2E status roundtrip",
       "E2E realtime task A",
       "E2E realtime task B",
@@ -1414,6 +1514,13 @@ function e2eDragSource(page) {
         const del = await fetch(`${API}/api/v1/tasks/${t.id}`, { method: "DELETE" });
         if (!del.ok) cleanup = `delete ${t.id} -> ${del.status}`;
       }
+    }
+    // Remove the ephemeral tech-gate story (tasks go first - a story is only
+    // deletable once empty). The id is suite-owned, so a human story can
+    // never be caught by this.
+    if (fixtureStoryCreated || (fixtureStory && fixtureStory.id === "story-e2e-tech-enablements")) {
+      const delStory = await fetch(`${API}/api/v1/stories/story-e2e-tech-enablements`, { method: "DELETE" });
+      if (!delStory.ok && delStory.status !== 404) cleanup = `delete story -> ${delStory.status}`;
     }
   } catch (err) {
     cleanup = String(err);
