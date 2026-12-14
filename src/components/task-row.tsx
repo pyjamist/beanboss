@@ -260,7 +260,7 @@ export function TaskRow({
             </Tooltip>
           </span>
         ))}
-        {/* Fixed-width key cell (E10.4): displayKey always renders BB-XXXXXX,
+        {/* Fixed-width key cell (E10.4): the key renders the id namespace prefix (KWB-/BB-),
             so every row's title starts at the same x-offset. */}
         {show("id") && (
           <span className="w-[84px] shrink-0 truncate text-[11px] tabular-nums text-tx3">

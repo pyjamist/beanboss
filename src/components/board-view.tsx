@@ -42,7 +42,7 @@ const COLUMNS: Column[] = [
 interface BoardViewProps {
   tasks: Task[];
   members: Member[];
-  /** View search (E9.1): filters cards by title or BB-… key. */
+  /** View search (E9.1): filters cards by title or namespace key. */
   search?: string;
   /**
    * Move a task to a status (drag-and-drop). The caller provides the same

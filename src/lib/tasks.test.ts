@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isoDateFromNow } from "./dates";
-import { displayKey } from "./ids";
+import { displayKey, taskDisplayKey } from "./ids";
 import {
   PRIORITY_RANK,
   PRIORITY_TONE,
@@ -240,6 +240,13 @@ describe("taskMatchesQuery", () => {
     expect(taskMatchesQuery(t, "bb-abc")).toBe(true);
     expect(taskMatchesQuery(t, "ABCDEF")).toBe(true);
     expect(taskMatchesQuery(t, "bb-xyz")).toBe(false);
+  });
+
+  it("matches on the namespace key for task-kwb- ids", () => {
+    const t = task({ id: "task-kwb-ur1-base-template", title: "Unrelated title" });
+    expect(taskDisplayKey(t.id)).toBe("KWB-MPLATE");
+    expect(taskMatchesQuery(t, "kwb-mplate")).toBe(true);
+    expect(taskMatchesQuery(t, "bb-mplate")).toBe(false);
   });
 });
 

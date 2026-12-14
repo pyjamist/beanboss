@@ -195,7 +195,7 @@ export function hasUnfulfilledTestMetrics(description: string): boolean {
 
 /**
  * View search match for the board/planning views (E9.1): a task matches when
- * its title or its BB-… key contains the query (case-insensitive). An empty
+ * its title or its namespace key contains the query (case-insensitive). An empty
  * or whitespace-only query matches everything. The Tasks list keeps its own
  * broader match (title, description, key, assignee).
  */

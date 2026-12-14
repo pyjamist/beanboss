@@ -37,7 +37,7 @@ interface DependencyViewProps {
   allTasks: Task[];
   /** All members - resolves assignee names in the context slide-over. */
   members: Member[];
-  /** View search (E9.1): filters the open set by title or BB-… key. */
+  /** View search (E9.1): filters the open set by title or namespace key. */
   search?: string;
   /** E29.1: full TaskPanelSlideOver wiring (shared with the board). */
   projects: Project[];

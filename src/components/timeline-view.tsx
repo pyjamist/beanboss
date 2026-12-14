@@ -86,7 +86,7 @@ interface TimelineViewProps {
   members: Member[];
   /** All stories - the story filter's options + the slide-over's panel. */
   stories: Story[];
-  /** View search (E9.1): filters rows by title or BB-… key. */
+  /** View search (E9.1): filters rows by title or namespace key. */
   search?: string;
   /** E29.1: full TaskPanelSlideOver wiring (shared with the board). */
   projects: Project[];
