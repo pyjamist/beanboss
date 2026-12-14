@@ -1,6 +1,6 @@
 import { daysUntil, formatDueDate, isoDateFromNow, parseLocalDate } from "./dates";
 import { validateEffortHours } from "./entities";
-import { displayKey } from "./ids";
+import { taskDisplayKey } from "./ids";
 import type { Story, Task, TaskInput, TaskPriority, TaskStatus } from "./types";
 
 export const PRIORITY_RANK: Record<TaskPriority, number> = {
@@ -204,7 +204,7 @@ export function taskMatchesQuery(task: Task, query: string): boolean {
   if (q === "") return true;
   return (
     task.title.toLowerCase().includes(q) ||
-    displayKey(task.id, "BB").toLowerCase().includes(q)
+    taskDisplayKey(task.id).toLowerCase().includes(q)
   );
 }
 

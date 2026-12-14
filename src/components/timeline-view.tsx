@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDurationSince, isoDateFromNow, parseLocalDate } from "@/lib/dates";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import {
   addDaysKey,
   barTooltip,
@@ -368,7 +368,7 @@ export function TimelineView({
                   >
                     <StatusIcon status={row.task.status} className="h-3.5 w-3.5" />
                     <span className="whitespace-nowrap text-[11px] tabular-nums text-tx3">
-                      {displayKey(row.task.id, "BB")}
+                      {taskDisplayKey(row.task.id)}
                     </span>
                     {/* E36.2: the color-coded priority chip (tinted bg +
                         colored glyph, neutral label). shrink-0: at 390px the
@@ -423,7 +423,7 @@ export function TimelineView({
 
       <div className="sr-only" aria-live="polite">
         {selectedRow
-          ? `${displayKey(selectedRow.task.id, "BB")} ${selectedRow.task.title}, ${statusLabel(selectedRow.task.status)} — row ${
+          ? `${taskDisplayKey(selectedRow.task.id)} ${selectedRow.task.title}, ${statusLabel(selectedRow.task.status)} — row ${
               model.rows.findIndex((row) => row.task.id === selectedRow.task.id) + 1
             } of ${model.rows.length}`
           : ""}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import { nextNavIndex, prevNavIndex } from "@/lib/list-nav";
 import { buttonGhost, buttonPrimary, buttonSecondary } from "@/lib/styles";
 import {
@@ -229,7 +229,7 @@ export function TasksView({
           query === "" ||
           task.title.toLowerCase().includes(query) ||
           task.description.toLowerCase().includes(query) ||
-          displayKey(task.id, "BB").toLowerCase().includes(query) ||
+          taskDisplayKey(task.id).toLowerCase().includes(query) ||
           (task.assigneeId
             ? (memberNameById.get(task.assigneeId) ?? "").toLowerCase().includes(query)
             : false),
@@ -451,7 +451,7 @@ export function TasksView({
   // not while typing, and not while any dialog or menu owns the keys.
   const selectRowByKeyboard = useCallback((task: Task) => {
     setSelectedTaskId(task.id);
-    setNavAnnouncement(`${displayKey(task.id, "BB")} - ${task.title}`);
+    setNavAnnouncement(`${taskDisplayKey(task.id)} - ${task.title}`);
     requestAnimationFrame(() => {
       document
         .querySelector(`[data-task-id="${task.id}"]`)

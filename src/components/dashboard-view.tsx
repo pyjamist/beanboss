@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { daysUntil, relativeTime } from "@/lib/dates";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import { CAPACITY_WINDOW_DAYS, unusedCapacity, velocityLastNDays } from "@/lib/capacity";
 import { buttonGhost } from "@/lib/styles";
 import { DUE_TONE_CLASS, dueInfo, sortByDueThenPriority } from "@/lib/tasks";
@@ -181,7 +181,7 @@ export function DashboardView({
                       >
                         <StatusIcon status={task.status} className="h-3.5 w-3.5" />
                         <span className="shrink-0 text-[12px] tabular-nums text-tx3">
-                          {displayKey(task.id, "BB")}
+                          {taskDisplayKey(task.id)}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-tx1">
                           {task.title}

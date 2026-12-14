@@ -1,7 +1,7 @@
 "use client";
 
 import { daysUntil, formatDay, formatDueDate, formatDurationSince, formatTimestamp } from "@/lib/dates";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import { DUE_TONE_CLASS, dueInfo } from "@/lib/tasks";
 import { DEFAULT_ROW_DISPLAY, type DisplayColumnKey } from "@/lib/row-display";
 import { iconButton } from "@/lib/styles";
@@ -264,7 +264,7 @@ export function TaskRow({
             so every row's title starts at the same x-offset. */}
         {show("id") && (
           <span className="w-[84px] shrink-0 truncate text-[11px] tabular-nums text-tx3">
-            {displayKey(task.id, "BB")}
+            {taskDisplayKey(task.id)}
           </span>
         )}
         <div className="flex min-w-0 flex-1 items-center gap-1.5">

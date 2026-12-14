@@ -9,7 +9,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import {
   hasUnfulfilledTestMetrics,
   isTechnicalTask,
@@ -555,7 +555,7 @@ export function TaskDefinition({
             id="task-definition-heading"
             className="truncate text-[13px] font-medium tracking-tight text-tx1"
           >
-            {displayKey(task.id, "BB")} · Edit
+            {taskDisplayKey(task.id)} · Edit
           </h2>
           <div className="ml-auto flex items-center gap-2">
             <button type="button" className={buttonGhost} onClick={onClose}>
@@ -617,7 +617,7 @@ export function TaskDefinition({
                       <li key={sub.id} className="flex items-center gap-2.5 px-3 py-2">
                         <StatusIcon status={sub.status} className="h-3.5 w-3.5 shrink-0" />
                         <span className="shrink-0 text-[11px] tabular-nums text-tx3">
-                          {displayKey(sub.id, "BB")}
+                          {taskDisplayKey(sub.id)}
                         </span>
                         <span
                           className={`min-w-0 truncate text-[12px] ${
@@ -946,7 +946,7 @@ export function TaskDefinition({
                       >
                         <StatusIcon status={item.status} className="h-4 w-4 shrink-0" />
                         <span className="shrink-0 text-[10px] tabular-nums text-tx3">
-                          {displayKey(item.id, "BB")}
+                          {taskDisplayKey(item.id)}
                         </span>
                         <span
                           className="min-w-0 flex-1 truncate text-[12px] text-tx1"
@@ -986,7 +986,7 @@ export function TaskDefinition({
                         ),
                         detail: (
                           <span className="text-[10px] tabular-nums text-tx3">
-                            {displayKey(item.id, "BB")}
+                            {taskDisplayKey(item.id)}
                           </span>
                         ),
                         checked: dependsOn.includes(item.id),
@@ -1026,7 +1026,7 @@ export function TaskDefinition({
                         >
                           <StatusIcon status={item.status} className="h-4 w-4 shrink-0" />
                           <span className="shrink-0 text-[10px] tabular-nums text-tx3">
-                            {displayKey(item.id, "BB")}
+                            {taskDisplayKey(item.id)}
                           </span>
                           <span
                             className="min-w-0 flex-1 truncate text-[12px] text-tx1"

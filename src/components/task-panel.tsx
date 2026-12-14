@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { formatDueDate, formatDurationSince, formatTimestamp, relativeTime } from "@/lib/dates";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import { MarkdownText } from "./markdown-text";
 import { iconButton } from "@/lib/styles";
 import { useCapabilities } from "@/lib/use-capabilities";
@@ -188,7 +188,7 @@ export function TaskPanel({
   return (
     <div>
       <div className="flex items-center gap-1">
-        <p className="text-[11px] tabular-nums text-tx3">{displayKey(task.id, "BB")}</p>
+        <p className="text-[11px] tabular-nums text-tx3">{taskDisplayKey(task.id)}</p>
         <div className="ml-auto flex items-center gap-0.5">
           <button
             type="button"
@@ -329,7 +329,7 @@ export function TaskPanel({
                 >
                   <StatusIcon status={dep.status} className="h-3.5 w-3.5" />
                   <span className="shrink-0 text-[11px] tabular-nums text-tx3">
-                    {displayKey(dep.id, "BB")}
+                    {taskDisplayKey(dep.id)}
                   </span>
                   <span className="min-w-0 truncate text-[12px] text-tx2">{dep.title}</span>
                 </button>
@@ -354,7 +354,7 @@ export function TaskPanel({
                 >
                   <StatusIcon status={dep.status} className="h-3.5 w-3.5" />
                   <span className="shrink-0 text-[11px] tabular-nums text-tx3">
-                    {displayKey(dep.id, "BB")}
+                    {taskDisplayKey(dep.id)}
                   </span>
                   <span className="min-w-0 truncate text-[12px] text-tx2">{dep.title}</span>
                 </button>
@@ -399,7 +399,7 @@ export function TaskPanel({
                 >
                   <StatusIcon status={sub.status} className="h-3.5 w-3.5" />
                   <span className="shrink-0 text-[11px] tabular-nums text-tx3">
-                    {displayKey(sub.id, "BB")}
+                    {taskDisplayKey(sub.id)}
                   </span>
                   <span
                     className={`min-w-0 truncate text-[12px] ${

@@ -29,3 +29,25 @@ export function displayKey(id: string, prefix: string): string {
   const tail = id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase();
   return `${prefix}-${tail || "000000"}`;
 }
+
+/**
+ * Project namespaces carried by client-chosen task ids (wire pattern
+ * `task-[a-z0-9-]+`): `task-kwb-…` is KaamWaliB-ai work, `task-bb-…` is
+ * BeanBoss work. The uppercased namespace is the tracker prefix rendered
+ * next to titles, so KWB tasks read `KWB-…` and BeanBoss tasks read `BB-…`.
+ * Ids without a recognized namespace (server-generated `task-<uuid>`,
+ * legacy rows) fall back to the BeanBoss default, preserving old behavior.
+ */
+const TASK_NAMESPACE_RE = /^task-(kwb|bb)-/i;
+const DEFAULT_TASK_PREFIX = "BB";
+
+/** Tracker prefix for a task id: KWB- for `task-kwb-…`, BB- otherwise. */
+export function taskKeyPrefix(id: string): string {
+  const match = TASK_NAMESPACE_RE.exec(id);
+  return match ? match[1].toUpperCase() : DEFAULT_TASK_PREFIX;
+}
+
+/** Task display key with the task's own project-namespace prefix. */
+export function taskDisplayKey(id: string): string {
+  return displayKey(id, taskKeyPrefix(id));
+}

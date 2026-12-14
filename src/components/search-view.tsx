@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import { keyChip } from "@/lib/styles";
 import type {
   Member,
@@ -75,11 +75,11 @@ export function SearchView({ tasks, projects, stories, members, teams, onNavigat
   const results = useMemo(() => {
     const q = query.trim();
     if (q === "") return null;
-    const taskTargets: SearchTarget[] = rank(tasks, (t) => `${t.title} ${displayKey(t.id, "BB")}`, q).map((t) => ({
+    const taskTargets: SearchTarget[] = rank(tasks, (t) => `${t.title} ${taskDisplayKey(t.id)}`, q).map((t) => ({
       kind: "task",
       id: t.id,
       title: t.title,
-      key: displayKey(t.id, "BB"),
+      key: taskDisplayKey(t.id),
       context: t.projectId ? (projectNameById.get(t.projectId) ?? "") : "",
       status: t.status,
     }));

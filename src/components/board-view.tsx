@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatDueDate } from "@/lib/dates";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import { DUE_TONE_CLASS, boardColumnOrder, dueInfo, taskMatchesQuery } from "@/lib/tasks";
 import { iconButton, selectClass } from "@/lib/styles";
 import { useCapabilities } from "@/lib/use-capabilities";
@@ -299,7 +299,7 @@ export function BoardView({
                       >
                         <div className="flex min-w-0 items-center gap-1.5">
                           <span className="shrink-0 text-[11px] tabular-nums text-tx3">
-                            {displayKey(task.id, "BB")}
+                            {taskDisplayKey(task.id)}
                           </span>
                           <p
                             className={`min-w-0 flex-1 truncate text-[13px] font-medium ${

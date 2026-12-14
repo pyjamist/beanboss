@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEntityId, createId, displayKey } from "./ids";
+import { createEntityId, createId, displayKey, taskDisplayKey, taskKeyPrefix } from "./ids";
 
 const WIRE_ID_PATTERNS = {
   task: /^task-[a-z0-9-]+$/,
@@ -52,5 +52,35 @@ describe("displayKey", () => {
   it("falls back to zeros when the id has no alphanumeric tail", () => {
     expect(displayKey("----", "ST")).toBe("ST-000000");
     expect(displayKey("task----", "ST")).toBe("ST-TASK"); // the prefix letters still count
+  });
+});
+
+describe("taskKeyPrefix", () => {
+  it("uses the id namespace as the tracker prefix", () => {
+    expect(taskKeyPrefix("task-kwb-ur1-base-template")).toBe("KWB");
+    expect(taskKeyPrefix("task-bb-sec1-beanboss-hardening")).toBe("BB");
+  });
+
+  it("falls back to BB for ids without a recognized namespace", () => {
+    expect(taskKeyPrefix("task-550e8400-1234-4abc-8def-0123456789ab")).toBe("BB");
+    expect(taskKeyPrefix("task-abc123")).toBe("BB");
+  });
+});
+
+describe("taskDisplayKey", () => {
+  it("renders the namespace prefix with the stable six-char tail", () => {
+    expect(taskDisplayKey("task-kwb-abc123")).toBe("KWB-ABC123");
+    expect(taskDisplayKey("task-bb-abc123")).toBe("BB-ABC123");
+  });
+
+  it("matches displayKey with the derived prefix for real ids", () => {
+    const ids = [
+      "task-kwb-ur1-base-template",
+      "task-bb-sec1-beanboss-hardening",
+      "task-550e8400-1234-4abc-8def-0123456789ab",
+    ];
+    for (const id of ids) {
+      expect(taskDisplayKey(id)).toBe(displayKey(id, taskKeyPrefix(id)));
+    }
   });
 });

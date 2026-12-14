@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { displayKey } from "@/lib/ids";
+import { taskDisplayKey } from "@/lib/ids";
 import { buildDepGraph, edgeLaneOffset, edgePathD, type DepNode } from "@/lib/dep-graph";
 import { selectClass } from "@/lib/styles";
 import { taskMatchesQuery } from "@/lib/tasks";
@@ -253,7 +253,7 @@ export function DependencyView({
         <option value="open">All Todo and In Progress tasks</option>
         {scopedTasks.map((t) => (
           <option key={t.id} value={t.id}>
-            {displayKey(t.id, "BB")} · {t.title}
+            {taskDisplayKey(t.id)} · {t.title}
           </option>
         ))}
       </select>
@@ -324,8 +324,8 @@ export function DependencyView({
               const tx = xOf(to.rank);
               const ty = yOf(to.rank, to.row) + NODE_H / 2;
               const d = edgePathD(sx, sy, tx, ty, laneXOf.get(edge.key) ?? sx + GAP_X / 2);
-              const fromKey = displayKey(edge.from, "BB");
-              const toKey = displayKey(edge.to, "BB");
+              const fromKey = taskDisplayKey(edge.from);
+              const toKey = taskDisplayKey(edge.to);
               const incident = hoverId !== null && (edge.from === hoverId || edge.to === hoverId);
               const dimmed = hoverId !== null && !incident;
               const stroke = incident
@@ -377,8 +377,8 @@ export function DependencyView({
               key={node.task.id}
               type="button"
               data-dep-node
-              aria-label={`${displayKey(node.task.id, "BB")} ${node.task.title}`}
-              title={`${displayKey(node.task.id, "BB")} — ${node.task.title} (${statusLabel(node.task.status)})`}
+              aria-label={`${taskDisplayKey(node.task.id)} ${node.task.title}`}
+              title={`${taskDisplayKey(node.task.id)} — ${node.task.title} (${statusLabel(node.task.status)})`}
               onClick={() => setOpenId(node.task.id)}
               onMouseEnter={() => setHoverId(node.task.id)}
               onMouseLeave={() => setHoverId(null)}
@@ -403,7 +403,7 @@ export function DependencyView({
                   status={node.task.status}
                   className={`h-3 w-3 shrink-0 ${node.kind === "context" ? "opacity-60" : ""}`}
                 />
-                {displayKey(node.task.id, "BB")}
+                {taskDisplayKey(node.task.id)}
               </span>
               {/* E31.1: 2-line wrap in the taller, narrower node box. */}
               <span
