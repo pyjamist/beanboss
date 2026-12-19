@@ -7,13 +7,13 @@ dependencies = [
   # Pinned, as everywhere else here, so a fresh checkout resolves to exactly
   # the versions the suite was run against. 0.168.0 is the floor that clears
   # the starlette advisories pip-audit flagged (see docs/ARCHITECTURE.md).
-  "fastapi==0.168.0",
-  "uvicorn==0.35.0",
-  "pydantic==2.12.5",
+  "fastapi==0.168.1",
+  "uvicorn==0.58.0",
+  "pydantic==2.14.4",
   "alembic==1.20.1",
-  "sqlalchemy==2.1.9",
-  "pyyaml==6.0.3",
-  "httpx==0.28.1",
+  "sqlalchemy==2.1.10",
+  "pyyaml==6.0.5",
+  "httpx==0.29.0",
   # argon2id password hashing (User Login epic, docs/auth/DESIGN.md §8):
   # the OWASP first choice for password storage. Sessions/OTPs use stdlib
   # secrets + hashlib; nothing else is added.
