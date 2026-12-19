@@ -17,19 +17,19 @@
     "build:schema": "tsc src/lib/schema.ts src/lib/types.ts --outDir e2e/schema-out --module commonjs --target es2022 --esModuleInterop --skipLibCheck"
   },
   "dependencies": {
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^24.19.2",
+    "@tailwindcss/turbopack": "4.3.5",
+    "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitest/coverage-v8": "^5.1.1",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.2",
+    "tailwindcss": "4.3.5",
     "typescript": "^5",
     "vitest": "^5.1.1"
   }
